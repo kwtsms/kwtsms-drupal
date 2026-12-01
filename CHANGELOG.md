@@ -4,6 +4,9 @@ All notable changes to the kwtSMS module will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Admin alerts now reach every admin number in the list.
+
 ## [1.1.1] - 2026-11-07
 
 ### Fixed

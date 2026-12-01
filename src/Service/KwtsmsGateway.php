@@ -164,7 +164,12 @@ class KwtsmsGateway {
     }
 
     // Step 5 & 6: normalize, verify, and check coverage.
-    $recipientList = is_array($recipients) ? $recipients : [$recipients];
+    // 2026-12-01 07:56 +03: a string is a list (comma, semicolon or one per
+    // line, as the admin phones field says); it was sent as one recipient.
+    // Task #1955.
+    $recipientList = is_array($recipients)
+      ? $recipients
+      : array_values(array_filter(array_map('trim', preg_split('/[\r\n,;]+/', $recipients))));
     $validNumbers  = [];
     $errors        = [];
     $coverage      = $this->getCachedCoverage();
