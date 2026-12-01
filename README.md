@@ -56,7 +56,7 @@ free API testing and credits that do not expire.
 
 - Drupal 10.3 or 11
 - PHP 8.2+
-- A kwtSMS account (free test account, no papers): https://www.kwtsms.com/cportal/signup/
+- A kwtSMS account (free test account, no papers): https://www.kwtsms.com/cportal/signup/?utm_source=drupal&utm_medium=readme&utm_campaign=integrations
 
 **Optional:**
 - [Drupal Commerce](https://www.drupal.org/project/commerce): enable the `kwtsms_commerce` submodule for order notifications
