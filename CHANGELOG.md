@@ -7,6 +7,7 @@ All notable changes to the kwtSMS module will be documented in this file.
 ### Fixed
 - Admin alerts now reach every admin number in the list.
 - The Order placed, Order completed and Order canceled switches on the Integrations page now work: an order event that is switched off sends no SMS.
+- Decimal credit values from the kwtSMS API are kept (balance, credits charged, SMS log); before, a balance of 0.5 read as 0 and stopped sending. Run database updates (drush updb) after the upgrade.
 
 ### Changed
 - README: order SMS need a `field_phone` field; how to add it.

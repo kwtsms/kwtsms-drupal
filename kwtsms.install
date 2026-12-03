@@ -91,16 +91,19 @@ function kwtsms_schema(): array {
         'default' => NULL,
         'description' => 'Human-readable error description from API.',
       ],
+      // 2026-12-03 21:59 +03: numeric(12,4), decimal credits (#2172); kwtsms_update_10301 changes old installs.
       'points_charged' => [
-        'type' => 'int',
-        'unsigned' => TRUE,
+        'type' => 'numeric',
+        'precision' => 12,
+        'scale' => 4,
         'not null' => TRUE,
         'default' => 0,
         'description' => 'SMS credits consumed.',
       ],
       'balance_after' => [
-        'type' => 'int',
-        'unsigned' => TRUE,
+        'type' => 'numeric',
+        'precision' => 12,
+        'scale' => 4,
         'not null' => TRUE,
         'default' => 0,
         'description' => 'Account balance after send.',
@@ -292,6 +295,31 @@ function kwtsms_update_10300(): void {
       'default' => NULL,
       'description' => 'kwtSMS error code if failed.',
     ]);
+  }
+}
+
+/**
+ * Keep decimal credits: points_charged and balance_after become numeric(12,4).
+ *
+ * 2026-12-03 21:59 +03: the API may return decimal credits; int columns cut them (#2172).
+ */
+function kwtsms_update_10301(): void {
+  $schema = \Drupal::database()->schema();
+  $fields = [
+    'points_charged' => 'SMS credits consumed.',
+    'balance_after' => 'Account balance after send.',
+  ];
+  foreach ($fields as $field => $description) {
+    if ($schema->fieldExists('kwtsms_sms_log', $field)) {
+      $schema->changeField('kwtsms_sms_log', $field, $field, [
+        'type' => 'numeric',
+        'precision' => 12,
+        'scale' => 4,
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => $description,
+      ]);
+    }
   }
 }
 

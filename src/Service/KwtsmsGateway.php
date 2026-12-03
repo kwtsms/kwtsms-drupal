@@ -303,8 +303,9 @@ class KwtsmsGateway {
       ];
     }
 
+    // 2026-12-03 21:59 +03: float, the API may return decimal credits; (int) cut 0.5 to 0 (#2172).
     $balance = isset($response['available'])
-      ? (int) $response['available']
+      ? (float) $response['available']
       : NULL;
 
     // Persist credentials.
@@ -405,7 +406,7 @@ class KwtsmsGateway {
       && ($balanceResponse['result'] ?? '') === 'OK';
     if ($balanceOk) {
       $balance = isset($balanceResponse['available'])
-        ? (int) $balanceResponse['available']
+        ? (float) $balanceResponse['available']
         : NULL;
       if ($balance !== NULL) {
         $this->setCachedValue('balance', $balance);
@@ -893,15 +894,16 @@ class KwtsmsGateway {
     if ($isOk) {
       // Update cached balance from the send response.
       if (isset($apiResult['balance-after'])) {
-        $this->setCachedValue('balance', (int) $apiResult['balance-after']);
+        // 2026-12-03 21:59 +03: float, the API may return decimal credits; (int) cut 0.5 to 0 (#2172).
+        $this->setCachedValue('balance', (float) $apiResult['balance-after']);
       }
 
       $msgId           = $apiResult['msg-id'] ?? NULL;
       $pointsCharged   = isset($apiResult['points-charged'])
-        ? (int) $apiResult['points-charged']
+        ? (float) $apiResult['points-charged']
         : 0;
       $balanceAfter    = isset($apiResult['balance-after'])
-        ? (int) $apiResult['balance-after']
+        ? (float) $apiResult['balance-after']
         : 0;
       $apiResponseJson = json_encode($apiResult);
 
@@ -982,9 +984,10 @@ class KwtsmsGateway {
    * @return int|null
    *   The cached balance integer, or NULL.
    */
-  private function getCachedBalance(): ?int {
+  private function getCachedBalance(): ?float {
     $value = $this->getCachedValue('balance');
-    return $value !== NULL ? (int) $value : NULL;
+    // 2026-12-03 21:59 +03: float, the API may return decimal credits; (int) cut 0.5 to 0 (#2172).
+    return $value !== NULL ? (float) $value : NULL;
   }
 
   /**
