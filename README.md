@@ -44,7 +44,7 @@ free API testing and credits that do not expire.
 - **Help**: setup guide, feature overview, support links
 
 **Developer Features**
-- Full send flow: normalize, verify, clean, dedup, balance check, bulk batch (200/batch), ERR013 backoff
+- Full send flow: normalize, verify, clean, dedup, saved-balance check (no balance API call per send), bulk batch (200/batch), ERR013 backoff
 - Phone normalization: Arabic/Hindi digit conversion, leading zero handling, country code prepend
 - Message cleaning: strip emoji, hidden Unicode chars, HTML tags
 - Drupal Token system integration with custom tokens: `[kwtsms:otp-code]`, `[kwtsms:sender-id]`, `[kwtsms:balance]`
