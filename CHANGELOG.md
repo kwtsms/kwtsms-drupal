@@ -4,6 +4,8 @@ All notable changes to the kwtSMS module will be documented in this file.
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-20
+
 ### Fixed
 - Arabic: Sender ID wording matches the kwtSMS portal.
 - Admin alerts now reach every admin number in the list.
