@@ -1,4 +1,5 @@
 # Arabic translations for kwtSMS Drupal module.
+# Sender ID AR term (اسم المرسل)
 # Copyright (C) kwtSMS
 # This file is distributed under GPL-2.0-or-later.
 msgid ""
@@ -195,7 +196,7 @@ msgid "Default country code"
 msgstr "رمز البلد الافتراضي"
 
 msgid "Sender ID"
-msgstr "معرف المرسل"
+msgstr "اسم المرسل"
 
 msgid "OTP mode"
 msgstr "وضع تسجيل دخول OTP"
@@ -301,10 +302,10 @@ msgid "Connect to the gateway to load country codes from coverage data."
 msgstr "اتصل بالبوابة لتحميل رموز الدول من بيانات التغطية."
 
 msgid "Select sender ID"
-msgstr "اختر معرف المرسل"
+msgstr "اختر اسم المرسل"
 
 msgid "Connect to the gateway to load available sender IDs."
-msgstr "اتصل بالبوابة لتحميل معرفات المرسل المتاحة."
+msgstr "اتصل بالبوابة لتحميل أسماء المرسل المتاحة."
 
 # Dashboard
 msgid "SMS Status"
@@ -375,7 +376,7 @@ msgid "Balance: <strong>@balance</strong>"
 msgstr "الرصيد: <strong>@balance</strong>"
 
 msgid "Sender IDs: <strong>@ids</strong>"
-msgstr "معرفات المرسل: <strong>@ids</strong>"
+msgstr "أسماء المرسل: <strong>@ids</strong>"
 
 msgid "Coverage: <strong>@coverage</strong>"
 msgstr "التغطية: <strong>@coverage</strong>"
@@ -608,7 +609,7 @@ msgid "Go to the Gateway tab, enter your credentials, and click Login to connect
 msgstr "انتقل إلى تبويب البوابة، أدخل بيانات اعتمادك، ثم انقر على تسجيل الدخول للاتصال."
 
 msgid "Configure your Sender ID in the Settings tab."
-msgstr "قم بتهيئة معرف المرسل في تبويب الإعدادات."
+msgstr "قم بتهيئة اسم المرسل في تبويب الإعدادات."
 
 msgid "Enable SMS sending in the Settings tab."
 msgstr "فعّل إرسال الرسائل في تبويب الإعدادات."
@@ -632,13 +633,13 @@ msgid "Commerce Order Alerts: send SMS notifications on order placement, complet
 msgstr "تنبيهات طلبات التجارة: إرسال إشعارات SMS عند تقديم الطلب أو اكتماله أو إلغائه (يتطلب الوحدة الفرعية kwtSMS Commerce)."
 
 msgid "The Sender ID is the name or number that appears as the sender on the recipient's phone."
-msgstr "معرف المرسل هو الاسم أو الرقم الذي يظهر كمرسل على هاتف المستلم."
+msgstr "اسم المرسل هو الاسم أو الرقم الذي يظهر كمرسل على هاتف المستلم."
 
 msgid "The default KWT-SMS sender ID is for testing purposes only and may not be available in production."
-msgstr "معرف المرسل الافتراضي KWT-SMS لأغراض الاختبار فقط وقد لا يكون متاحا في بيئة الإنتاج."
+msgstr "اسم المرسل الافتراضي KWT-SMS لأغراض الاختبار فقط وقد لا يكون متاحا في بيئة الإنتاج."
 
 msgid "To register a custom Sender ID for your business, visit"
-msgstr "لتسجيل معرف مرسل مخصص لنشاطك التجاري، تفضل بزيارة"
+msgstr "لتسجيل اسم مرسل مخصص لنشاطك التجاري، تفضل بزيارة"
 
 msgid "Support"
 msgstr "الدعم"
@@ -679,7 +680,7 @@ msgid "The one-time password code."
 msgstr "رمز كلمة المرور لمرة واحدة."
 
 msgid "The active kwtSMS sender ID."
-msgstr "معرف المرسل النشط في kwtSMS."
+msgstr "اسم المرسل النشط في kwtSMS."
 
 msgid "Current kwtSMS account balance."
 msgstr "الرصيد الحالي لحساب kwtSMS."

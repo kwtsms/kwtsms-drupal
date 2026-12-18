@@ -52,7 +52,9 @@ class UserEventSubscriber implements EventSubscriberInterface {
       if (!empty($phone)) {
         $message = $this->renderer->render('user_registered', ['user' => $entity]);
         if ($message) {
-          $this->gateway->send($phone, $message, 'user_register', [
+          // One recipient: a string would be split on , ; or new line, so a
+          // visitor could make the site text many numbers.
+          $this->gateway->send([$phone], $message, 'user_register', [
             'template_id' => 'user_registered',
             'uid' => (int) $entity->id(),
           ]);
@@ -64,7 +66,7 @@ class UserEventSubscriber implements EventSubscriberInterface {
     if ($config->get('notify_user_registered_admin')) {
       $adminPhones = $config->get('admin_phones');
       if (!empty($adminPhones)) {
-        // 2026-12-01 07:56 +03: also split one-per-line entries (field help says so). Task #1955.
+        // Also split one-per-line entries (field help says so).
         $phones = array_map('trim', preg_split('/[\r\n,;]+/', (string) $adminPhones));
         $phones = array_filter($phones);
         $message = $this->renderer->render('admin_new_user', ['user' => $entity]);

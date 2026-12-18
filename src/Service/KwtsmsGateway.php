@@ -45,10 +45,17 @@ class KwtsmsGateway {
   private const ERR013_BACKOFF = [30, 60, 120];
 
   /**
+   * Log text for a send that got no usable answer (the SMS may be queued).
+   *
+   * @var string
+   */
+  private const UNKNOWN_OUTCOME_MSG = 'No usable answer from kwtSMS (network or decode error). The message may have been accepted. Check the Sending Queue in your kwtSMS account before you send it again.';
+
+  /**
    * User-Agent sent to the kwtSMS API, built on first use.
    *
-   * 2026-11-05 14:56 +03: added so kwtSMS can count accounts per integration
-   * (name and version only, no personal data), #939.
+   * Lets kwtSMS count accounts per integration (name and version only, no
+   * personal data).
    */
   private ?string $userAgent = NULL;
 
@@ -164,9 +171,8 @@ class KwtsmsGateway {
     }
 
     // Step 5 & 6: normalize, verify, and check coverage.
-    // 2026-12-01 07:56 +03: a string is a list (comma, semicolon or one per
-    // line, as the admin phones field says); it was sent as one recipient.
-    // Task #1955.
+    // A string is a list (comma, semicolon or one per line, as the admin
+    // phones field says). Pass user-entered numbers as [$phone].
     $recipientList = is_array($recipients)
       ? $recipients
       : array_values(array_filter(array_map('trim', preg_split('/[\r\n,;]+/', $recipients))));
@@ -303,8 +309,9 @@ class KwtsmsGateway {
       ];
     }
 
+    // float, the API may return decimal credits; (int) cut 0.5 to 0.
     $balance = isset($response['available'])
-      ? (int) $response['available']
+      ? (float) $response['available']
       : NULL;
 
     // Persist credentials.
@@ -405,7 +412,7 @@ class KwtsmsGateway {
       && ($balanceResponse['result'] ?? '') === 'OK';
     if ($balanceOk) {
       $balance = isset($balanceResponse['available'])
-        ? (int) $balanceResponse['available']
+        ? (float) $balanceResponse['available']
         : NULL;
       if ($balance !== NULL) {
         $this->setCachedValue('balance', $balance);
@@ -507,9 +514,8 @@ class KwtsmsGateway {
   /**
    * The Sender ID to send with: the chosen one, or KWT-SMS when none is set.
    *
-   * 2026-11-07 03:20 +03: with no Sender ID chosen yet (right after the first
-   * gateway login) an empty sender was sent and kwtSMS answered ERR002. Found
-   * in the Drupal 11 Docker QA, task int-rerelease-number.
+   * With no Sender ID chosen yet (right after the first gateway login) an
+   * empty sender was sent and kwtSMS answered ERR002.
    *
    * @return string
    *   The Sender ID.
@@ -535,7 +541,7 @@ class KwtsmsGateway {
    *   Result array with keys 'success', 'api_response', and 'message'.
    */
   public function sendTestSms(string $phone, string $message): array {
-    // 2026-11-07 03:20 +03: same Sender ID fallback as send(). Task int-rerelease-number.
+    // Same Sender ID fallback as send().
     $senderId = $this->getSenderId();
 
     $normalized   = $this->phoneNormalizer->normalize($phone);
@@ -567,7 +573,7 @@ class KwtsmsGateway {
       return [
         'success'      => FALSE,
         'api_response' => [],
-        'message'      => 'API request failed.',
+        'message'      => self::UNKNOWN_OUTCOME_MSG,
       ];
     }
 
@@ -679,8 +685,8 @@ class KwtsmsGateway {
    *   Whether to send in test mode.
    *
    * @return array|null
-   *   The last API response array, or NULL if all attempts failed at the
-   *   network level.
+   *   The last API response array, or NULL as soon as a send gets no usable
+   *   answer (never retried, the batch may be queued).
    */
   private function retryWithBackoff(
     array $batch,
@@ -689,18 +695,20 @@ class KwtsmsGateway {
     bool $testMode,
   ): ?array {
     $mobile = implode(',', $batch);
+    $result = NULL;
 
     foreach (self::ERR013_BACKOFF as $delaySec) {
       $this->logger->warning(
         'kwtSMS: ERR013 (queue full). Retrying in @delay seconds.',
         ['@delay' => $delaySec],
       );
-      sleep($delaySec);
+      $this->backoffSleep($delaySec);
 
       $result = $this->apiSend($mobile, $message, $senderId, $testMode);
 
+      // No usable answer: the batch may be queued, so a retry could send it twice.
       if ($result === NULL) {
-        continue;
+        return NULL;
       }
 
       if (($result['code'] ?? '') !== 'ERR013') {
@@ -713,8 +721,18 @@ class KwtsmsGateway {
       ['@count' => count($batch)]
     );
 
-    // Return the last result (which is still ERR013) so the caller can log it.
-    return $this->apiSend($mobile, $message, $senderId, $testMode);
+    // Return the last result (still ERR013) so the caller can log it; no extra send.
+    return $result;
+  }
+
+  /**
+   * Waits between ERR013 retries; a method so tests can skip the wait.
+   *
+   * @param int $seconds
+   *   Seconds to wait.
+   */
+  protected function backoffSleep(int $seconds): void {
+    sleep($seconds);
   }
 
   /**
@@ -722,9 +740,7 @@ class KwtsmsGateway {
    *
    * The version is the one drupal.org packaging writes into kwtsms.info.yml;
    * a git checkout has none there, so composer.json extra.drupal.version is
-   * used instead.
-   * 2026-11-05 14:56 +03: added for per-integration counts (no personal
-   * data), #939.
+   * used instead. Used for per-integration counts (no personal data).
    *
    * @return string
    *   The User-Agent value.
@@ -764,8 +780,8 @@ class KwtsmsGateway {
     $url = self::API_BASE . ltrim($endpoint, '/');
 
     try {
-      // 2026-11-05 14:56 +03: User-Agent identifies the module and its
-      // version to kwtSMS, #939.
+      // User-Agent identifies the module and its
+      // version to kwtSMS.
       $response = $this->httpClient->request('POST', $url, [
         'headers' => [
           'Content-Type' => 'application/json',
@@ -774,9 +790,9 @@ class KwtsmsGateway {
         ],
         'json'    => $payload,
         'timeout' => 30,
-        // 2026-11-07 03:19 +03: kwtSMS answers errors with HTTP 400/403 and a
+        // kwtSMS answers errors with HTTP 400/403 and a
         // JSON body (code, description). Without this Guzzle threw on 4xx and
-        // the admin saw only "API request failed". Task int-rerelease-number.
+        // the admin saw only "API request failed".
         'http_errors' => FALSE,
       ]);
 
@@ -872,7 +888,7 @@ class KwtsmsGateway {
     array $options,
   ): array {
     if ($apiResult === NULL) {
-      $errorMsg = 'API request failed (network or decode error).';
+      $errorMsg = self::UNKNOWN_OUTCOME_MSG;
       foreach ($numbers as $number) {
         $this->smsLogger->logSend([
           'recipient'         => $number,
@@ -893,15 +909,16 @@ class KwtsmsGateway {
     if ($isOk) {
       // Update cached balance from the send response.
       if (isset($apiResult['balance-after'])) {
-        $this->setCachedValue('balance', (int) $apiResult['balance-after']);
+        // float, the API may return decimal credits; (int) cut 0.5 to 0.
+        $this->setCachedValue('balance', (float) $apiResult['balance-after']);
       }
 
       $msgId           = $apiResult['msg-id'] ?? NULL;
       $pointsCharged   = isset($apiResult['points-charged'])
-        ? (int) $apiResult['points-charged']
+        ? (float) $apiResult['points-charged']
         : 0;
       $balanceAfter    = isset($apiResult['balance-after'])
-        ? (int) $apiResult['balance-after']
+        ? (float) $apiResult['balance-after']
         : 0;
       $apiResponseJson = json_encode($apiResult);
 
@@ -982,9 +999,10 @@ class KwtsmsGateway {
    * @return int|null
    *   The cached balance integer, or NULL.
    */
-  private function getCachedBalance(): ?int {
+  private function getCachedBalance(): ?float {
     $value = $this->getCachedValue('balance');
-    return $value !== NULL ? (int) $value : NULL;
+    // float, the API may return decimal credits; (int) cut 0.5 to 0.
+    return $value !== NULL ? (float) $value : NULL;
   }
 
   /**

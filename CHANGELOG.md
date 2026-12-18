@@ -4,11 +4,18 @@ All notable changes to the kwtSMS module will be documented in this file.
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-20
+
 ### Fixed
+- Arabic: Sender ID wording matches the kwtSMS portal.
 - Admin alerts now reach every admin number in the list.
 - The Order placed, Order completed and Order canceled switches on the Integrations page now work: an order event that is switched off sends no SMS.
+- Decimal credit values from the kwtSMS API are kept (balance, credits charged, SMS log); before, a balance of 0.5 read as 0 and stopped sending. Run database updates (drush updb) after the upgrade.
+- The welcome SMS to a new user goes only to the one number in their phone field.
+- A send with no usable answer from kwtSMS (timeout or broken reply) is not sent again during the queue-full (ERR013) wait, and the SMS log asks you to check the Sending Queue before you send it again.
 
 ### Changed
+- Admin pages follow the Gin dark mode (colours are CSS variables; Claro stays light).
 - README: order SMS need a `field_phone` field; how to add it.
 
 ## [1.1.1] - 2026-11-07

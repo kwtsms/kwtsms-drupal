@@ -25,15 +25,22 @@
         : [];
 
       var ctx = canvas.getContext('2d');
+      // read colours from the CSS tokens so the chart follows light/dark; fallbacks are the old literals.
+      var cs  = getComputedStyle(canvas);
+      var tok = function (name, fallback) { return cs.getPropertyValue(name).trim() || fallback; };
+      var cSurface = tok('--kwtsms-surface', '#ffffff');
+      var cMuted   = tok('--kwtsms-text-muted', '#999999');
+      var cText    = tok('--kwtsms-text', '#434345');
+      var cBorder  = tok('--kwtsms-border', '#cccccc');
       var W   = canvas.width;
       var H   = canvas.height;
 
       // Clear background.
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = cSurface;
       ctx.fillRect(0, 0, W, H);
 
       if (!data.length) {
-        ctx.fillStyle = '#999999';
+        ctx.fillStyle = cMuted;
         ctx.font = '16px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('No data', W / 2, H / 2);
@@ -68,7 +75,7 @@
 
         // Draw count label above bar if room.
         if (barH > 0) {
-          ctx.fillStyle = '#434345';
+          ctx.fillStyle = cText;
           ctx.font = '11px sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText(item.count, x + barWidth / 2, y - 3);
@@ -77,7 +84,7 @@
 
       // Draw x-axis date labels (show every ~5th to avoid clutter).
       var labelStep = Math.max(1, Math.ceil(barCount / 10));
-      ctx.fillStyle = '#434345';
+      ctx.fillStyle = cText;
       ctx.font = '10px sans-serif';
       ctx.textAlign = 'center';
 
@@ -88,7 +95,7 @@
       }
 
       // Draw baseline.
-      ctx.strokeStyle = '#cccccc';
+      ctx.strokeStyle = cBorder;
       ctx.lineWidth   = 1;
       ctx.beginPath();
       ctx.moveTo(padding.left, padding.top + chartH);
