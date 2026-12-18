@@ -13,7 +13,7 @@ All notable changes to the kwtSMS module will be documented in this file.
 - Decimal credit values from the kwtSMS API are kept (balance, credits charged, SMS log); before, a balance of 0.5 read as 0 and stopped sending. Run database updates (drush updb) after the upgrade.
 
 ### Changed
-- Admin pages follow the Gin dark mode (colours are CSS variables; Claro stays light). <!-- 2026-12-06 10:01 +03: #2225 -->
+- Admin pages follow the Gin dark mode (colours are CSS variables; Claro stays light).
 - README: order SMS need a `field_phone` field; how to add it.
 
 ## [1.1.1] - 2026-11-07
