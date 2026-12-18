@@ -47,8 +47,8 @@ class KwtsmsGateway {
   /**
    * User-Agent sent to the kwtSMS API, built on first use.
    *
-   * 2026-11-05 14:56 +03: added so kwtSMS can count accounts per integration
-   * (name and version only, no personal data), #939.
+   * added so kwtSMS can count accounts per integration
+   * (name and version only, no personal data).
    */
   private ?string $userAgent = NULL;
 
@@ -164,9 +164,8 @@ class KwtsmsGateway {
     }
 
     // Step 5 & 6: normalize, verify, and check coverage.
-    // 2026-12-01 07:56 +03: a string is a list (comma, semicolon or one per
+    // a string is a list (comma, semicolon or one per
     // line, as the admin phones field says); it was sent as one recipient.
-    // Task #1955.
     $recipientList = is_array($recipients)
       ? $recipients
       : array_values(array_filter(array_map('trim', preg_split('/[\r\n,;]+/', $recipients))));
@@ -303,7 +302,7 @@ class KwtsmsGateway {
       ];
     }
 
-    // 2026-12-03 21:59 +03: float, the API may return decimal credits; (int) cut 0.5 to 0 (#2172).
+    // float, the API may return decimal credits; (int) cut 0.5 to 0.
     $balance = isset($response['available'])
       ? (float) $response['available']
       : NULL;
@@ -508,9 +507,9 @@ class KwtsmsGateway {
   /**
    * The Sender ID to send with: the chosen one, or KWT-SMS when none is set.
    *
-   * 2026-11-07 03:20 +03: with no Sender ID chosen yet (right after the first
+   * with no Sender ID chosen yet (right after the first
    * gateway login) an empty sender was sent and kwtSMS answered ERR002. Found
-   * in the Drupal 11 Docker QA, task int-rerelease-number.
+   * in the Drupal 11 Docker QA.
    *
    * @return string
    *   The Sender ID.
@@ -536,7 +535,7 @@ class KwtsmsGateway {
    *   Result array with keys 'success', 'api_response', and 'message'.
    */
   public function sendTestSms(string $phone, string $message): array {
-    // 2026-11-07 03:20 +03: same Sender ID fallback as send(). Task int-rerelease-number.
+    // same Sender ID fallback as send().
     $senderId = $this->getSenderId();
 
     $normalized   = $this->phoneNormalizer->normalize($phone);
@@ -724,8 +723,8 @@ class KwtsmsGateway {
    * The version is the one drupal.org packaging writes into kwtsms.info.yml;
    * a git checkout has none there, so composer.json extra.drupal.version is
    * used instead.
-   * 2026-11-05 14:56 +03: added for per-integration counts (no personal
-   * data), #939.
+   * added for per-integration counts (no personal
+   * data).
    *
    * @return string
    *   The User-Agent value.
@@ -765,8 +764,8 @@ class KwtsmsGateway {
     $url = self::API_BASE . ltrim($endpoint, '/');
 
     try {
-      // 2026-11-05 14:56 +03: User-Agent identifies the module and its
-      // version to kwtSMS, #939.
+      // User-Agent identifies the module and its
+      // version to kwtSMS.
       $response = $this->httpClient->request('POST', $url, [
         'headers' => [
           'Content-Type' => 'application/json',
@@ -775,9 +774,9 @@ class KwtsmsGateway {
         ],
         'json'    => $payload,
         'timeout' => 30,
-        // 2026-11-07 03:19 +03: kwtSMS answers errors with HTTP 400/403 and a
+        // kwtSMS answers errors with HTTP 400/403 and a
         // JSON body (code, description). Without this Guzzle threw on 4xx and
-        // the admin saw only "API request failed". Task int-rerelease-number.
+        // the admin saw only "API request failed".
         'http_errors' => FALSE,
       ]);
 
@@ -894,7 +893,7 @@ class KwtsmsGateway {
     if ($isOk) {
       // Update cached balance from the send response.
       if (isset($apiResult['balance-after'])) {
-        // 2026-12-03 21:59 +03: float, the API may return decimal credits; (int) cut 0.5 to 0 (#2172).
+        // float, the API may return decimal credits; (int) cut 0.5 to 0.
         $this->setCachedValue('balance', (float) $apiResult['balance-after']);
       }
 
@@ -986,7 +985,7 @@ class KwtsmsGateway {
    */
   private function getCachedBalance(): ?float {
     $value = $this->getCachedValue('balance');
-    // 2026-12-03 21:59 +03: float, the API may return decimal credits; (int) cut 0.5 to 0 (#2172).
+    // float, the API may return decimal credits; (int) cut 0.5 to 0.
     return $value !== NULL ? (float) $value : NULL;
   }
 

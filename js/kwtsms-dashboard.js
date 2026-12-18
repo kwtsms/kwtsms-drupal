@@ -25,7 +25,7 @@
         : [];
 
       var ctx = canvas.getContext('2d');
-      // 2026-12-06 10:00 +03: read colours from the CSS tokens so the chart follows light/dark; fallbacks are the old literals, #2225.
+      // read colours from the CSS tokens so the chart follows light/dark; fallbacks are the old literals.
       var cs  = getComputedStyle(canvas);
       var tok = function (name, fallback) { return cs.getPropertyValue(name).trim() || fallback; };
       var cSurface = tok('--kwtsms-surface', '#ffffff');

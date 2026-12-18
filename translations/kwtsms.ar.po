@@ -1,5 +1,5 @@
 # Arabic translations for kwtSMS Drupal module.
-# 2026-12-06 10:45 +03: Sender ID AR term (اسم المرسل), kwtsms-terms
+# Sender ID AR term (اسم المرسل)
 # Copyright (C) kwtSMS
 # This file is distributed under GPL-2.0-or-later.
 msgid ""

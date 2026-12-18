@@ -64,7 +64,7 @@ class UserEventSubscriber implements EventSubscriberInterface {
     if ($config->get('notify_user_registered_admin')) {
       $adminPhones = $config->get('admin_phones');
       if (!empty($adminPhones)) {
-        // 2026-12-01 07:56 +03: also split one-per-line entries (field help says so). Task #1955.
+        // also split one-per-line entries (field help says so).
         $phones = array_map('trim', preg_split('/[\r\n,;]+/', (string) $adminPhones));
         $phones = array_filter($phones);
         $message = $this->renderer->render('admin_new_user', ['user' => $entity]);

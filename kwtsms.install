@@ -91,7 +91,7 @@ function kwtsms_schema(): array {
         'default' => NULL,
         'description' => 'Human-readable error description from API.',
       ],
-      // 2026-12-03 21:59 +03: numeric(12,4), decimal credits (#2172); kwtsms_update_10301 changes old installs.
+      // numeric(12,4), decimal credits; kwtsms_update_10301 changes old installs.
       'points_charged' => [
         'type' => 'numeric',
         'precision' => 12,
@@ -301,7 +301,7 @@ function kwtsms_update_10300(): void {
 /**
  * Keep decimal credits: points_charged and balance_after become numeric(12,4).
  *
- * 2026-12-03 21:59 +03: the API may return decimal credits; int columns cut them (#2172).
+ * the API may return decimal credits; int columns cut them.
  */
 function kwtsms_update_10301(): void {
   $schema = \Drupal::database()->schema();

@@ -1,6 +1,4 @@
 # FILE:      .github/workflows/drupal-install.yml
-# CREATED:   2026-11-07 10:05 +03
-# TASK:      drupal-ci-install
 # AUTHOR:    M Alhassoun
 # WHAT:      Creates a fresh Drupal 10 (PHP 8.3) and Drupal 11 (PHP 8.4) site on SQLite, requires this module through
 #            composer as a site would, enables it with drush and checks its tables; on Drupal 11, logs in and sends

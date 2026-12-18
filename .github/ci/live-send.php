@@ -5,8 +5,6 @@
  * CI live send for kwtSMS (run with drush php:script).
  *
  * FILE:      .github/ci/live-send.php
- * CREATED:   2026-11-07 10:05 +03
- * TASK:      drupal-ci-install
  * AUTHOR:    M Alhassoun
  * WHAT:      Logs the kwtsms.gateway service in with the CI account and sends one SMS with sendTestSms(), which
  *            always uses test=1, to KWTSMS_TEST_NUMBER. Prints no phone number and no credentials.
