@@ -154,7 +154,7 @@ class GatewayForm extends FormBase {
       $form['test_card']['test_phone'] = [
         '#type'        => 'textfield',
         '#title'       => $this->t('Phone Number'),
-        // example uses the placeholder 965XXXXXXXX, the old sample mobile number belongs to a real person
+        // The example uses the placeholder 965XXXXXXXX, never a real number.
         '#description' => $this->t('Enter the recipient phone number in international format (e.g. 965XXXXXXXX).'),
         '#maxlength'   => 20,
       ];

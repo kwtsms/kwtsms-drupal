@@ -47,8 +47,8 @@ class KwtsmsGateway {
   /**
    * User-Agent sent to the kwtSMS API, built on first use.
    *
-   * added so kwtSMS can count accounts per integration
-   * (name and version only, no personal data).
+   * Lets kwtSMS count accounts per integration (name and version only, no
+   * personal data).
    */
   private ?string $userAgent = NULL;
 
@@ -507,9 +507,8 @@ class KwtsmsGateway {
   /**
    * The Sender ID to send with: the chosen one, or KWT-SMS when none is set.
    *
-   * with no Sender ID chosen yet (right after the first
-   * gateway login) an empty sender was sent and kwtSMS answered ERR002. Found
-   * in the Drupal 11 Docker QA.
+   * With no Sender ID chosen yet (right after the first gateway login) an
+   * empty sender was sent and kwtSMS answered ERR002.
    *
    * @return string
    *   The Sender ID.
@@ -535,7 +534,7 @@ class KwtsmsGateway {
    *   Result array with keys 'success', 'api_response', and 'message'.
    */
   public function sendTestSms(string $phone, string $message): array {
-    // same Sender ID fallback as send().
+    // Same Sender ID fallback as send().
     $senderId = $this->getSenderId();
 
     $normalized   = $this->phoneNormalizer->normalize($phone);

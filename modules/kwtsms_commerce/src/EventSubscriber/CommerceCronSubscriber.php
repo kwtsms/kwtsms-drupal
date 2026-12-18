@@ -68,7 +68,7 @@ class CommerceCronSubscriber {
       return;
     }
 
-    // also split one-per-line entries (field help says so).
+    // Also split one-per-line entries (field help says so).
     $phones = array_map('trim', preg_split('/[\r\n,;]+/', (string) $adminPhones));
     $phones = array_values(array_filter($phones));
     if (empty($phones)) {

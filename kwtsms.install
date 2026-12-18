@@ -301,7 +301,7 @@ function kwtsms_update_10300(): void {
 /**
  * Keep decimal credits: points_charged and balance_after become numeric(12,4).
  *
- * the API may return decimal credits; int columns cut them.
+ * The API may return decimal credits; int columns cut them.
  */
 function kwtsms_update_10301(): void {
   $schema = \Drupal::database()->schema();

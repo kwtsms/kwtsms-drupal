@@ -63,9 +63,9 @@ class OrderEventSubscriber implements EventSubscriberInterface {
    *   The workflow transition event.
    */
   public function onOrderPlaced(WorkflowTransitionEvent $event): void {
-    // honour the "Order placed" switch on the
-    // Integrations page (saved but never read before, so the SMS went out
-    // even when it was off). Covers the customer and the admin SMS.
+    // Honour the "Order placed" switch on the Integrations page (saved but
+    // never read before, so the SMS went out even when it was off). Covers
+    // the customer and the admin SMS.
     if (!$this->configFactory->get('kwtsms.settings')->get('commerce_order_placed')) {
       return;
     }
@@ -112,7 +112,7 @@ class OrderEventSubscriber implements EventSubscriberInterface {
     $order = $event->getEntity();
     $transitionId = $event->getTransition()->getId();
 
-    // honour the "Order completed" (fulfill) and
+    // Honour the "Order completed" (fulfill) and
     // "Order canceled" (cancel) switches; they were saved but never read.
     // An unknown transition sends nothing.
     $switches = [
