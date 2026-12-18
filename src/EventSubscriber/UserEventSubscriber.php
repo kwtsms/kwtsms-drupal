@@ -52,7 +52,9 @@ class UserEventSubscriber implements EventSubscriberInterface {
       if (!empty($phone)) {
         $message = $this->renderer->render('user_registered', ['user' => $entity]);
         if ($message) {
-          $this->gateway->send($phone, $message, 'user_register', [
+          // One recipient: a string would be split on , ; or new line, so a
+          // visitor could make the site text many numbers.
+          $this->gateway->send([$phone], $message, 'user_register', [
             'template_id' => 'user_registered',
             'uid' => (int) $entity->id(),
           ]);

@@ -45,6 +45,13 @@ class KwtsmsGateway {
   private const ERR013_BACKOFF = [30, 60, 120];
 
   /**
+   * Log text for a send that got no usable answer (the SMS may be queued).
+   *
+   * @var string
+   */
+  private const UNKNOWN_OUTCOME_MSG = 'No usable answer from kwtSMS (network or decode error). The message may have been accepted. Check the Sending Queue in your kwtSMS account before you send it again.';
+
+  /**
    * User-Agent sent to the kwtSMS API, built on first use.
    *
    * Lets kwtSMS count accounts per integration (name and version only, no
@@ -164,8 +171,8 @@ class KwtsmsGateway {
     }
 
     // Step 5 & 6: normalize, verify, and check coverage.
-    // a string is a list (comma, semicolon or one per
-    // line, as the admin phones field says); it was sent as one recipient.
+    // A string is a list (comma, semicolon or one per line, as the admin
+    // phones field says). Pass user-entered numbers as [$phone].
     $recipientList = is_array($recipients)
       ? $recipients
       : array_values(array_filter(array_map('trim', preg_split('/[\r\n,;]+/', $recipients))));
@@ -566,7 +573,7 @@ class KwtsmsGateway {
       return [
         'success'      => FALSE,
         'api_response' => [],
-        'message'      => 'API request failed.',
+        'message'      => self::UNKNOWN_OUTCOME_MSG,
       ];
     }
 
@@ -678,8 +685,8 @@ class KwtsmsGateway {
    *   Whether to send in test mode.
    *
    * @return array|null
-   *   The last API response array, or NULL if all attempts failed at the
-   *   network level.
+   *   The last API response array, or NULL as soon as a send gets no usable
+   *   answer (never retried, the batch may be queued).
    */
   private function retryWithBackoff(
     array $batch,
@@ -688,18 +695,20 @@ class KwtsmsGateway {
     bool $testMode,
   ): ?array {
     $mobile = implode(',', $batch);
+    $result = NULL;
 
     foreach (self::ERR013_BACKOFF as $delaySec) {
       $this->logger->warning(
         'kwtSMS: ERR013 (queue full). Retrying in @delay seconds.',
         ['@delay' => $delaySec],
       );
-      sleep($delaySec);
+      $this->backoffSleep($delaySec);
 
       $result = $this->apiSend($mobile, $message, $senderId, $testMode);
 
+      // No usable answer: the batch may be queued, so a retry could send it twice.
       if ($result === NULL) {
-        continue;
+        return NULL;
       }
 
       if (($result['code'] ?? '') !== 'ERR013') {
@@ -712,8 +721,18 @@ class KwtsmsGateway {
       ['@count' => count($batch)]
     );
 
-    // Return the last result (which is still ERR013) so the caller can log it.
-    return $this->apiSend($mobile, $message, $senderId, $testMode);
+    // Return the last result (still ERR013) so the caller can log it; no extra send.
+    return $result;
+  }
+
+  /**
+   * Waits between ERR013 retries; a method so tests can skip the wait.
+   *
+   * @param int $seconds
+   *   Seconds to wait.
+   */
+  protected function backoffSleep(int $seconds): void {
+    sleep($seconds);
   }
 
   /**
@@ -721,9 +740,7 @@ class KwtsmsGateway {
    *
    * The version is the one drupal.org packaging writes into kwtsms.info.yml;
    * a git checkout has none there, so composer.json extra.drupal.version is
-   * used instead.
-   * added for per-integration counts (no personal
-   * data).
+   * used instead. Used for per-integration counts (no personal data).
    *
    * @return string
    *   The User-Agent value.
@@ -871,7 +888,7 @@ class KwtsmsGateway {
     array $options,
   ): array {
     if ($apiResult === NULL) {
-      $errorMsg = 'API request failed (network or decode error).';
+      $errorMsg = self::UNKNOWN_OUTCOME_MSG;
       foreach ($numbers as $number) {
         $this->smsLogger->logSend([
           'recipient'         => $number,
