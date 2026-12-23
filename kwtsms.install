@@ -329,13 +329,13 @@ function kwtsms_update_10301(): void {
 /**
  * Add the payment received setting (off) and the new order admin template.
  */
-function kwtsms_update_10302(): void {
+function kwtsms_update_10302(): ?string {
   \Drupal::configFactory()->getEditable('kwtsms.settings')
     ->set('commerce_order_paid_enabled', FALSE)
     ->save();
 
   if (!\Drupal::moduleHandler()->moduleExists('kwtsms_commerce')) {
-    return;
+    return NULL;
   }
   $storage = \Drupal::entityTypeManager()->getStorage('kwtsms_template');
   if ($storage->load('order_placed_admin') === NULL) {
@@ -343,6 +343,8 @@ function kwtsms_update_10302(): void {
     $source = new FileStorage($path . '/config/install');
     $storage->create($source->read('kwtsms.template.order_placed_admin'))->save();
   }
+
+  return (string) t('The Order placed, Order completed and Order canceled SMS settings now take effect. Check them on the kwtSMS Integrations tab.');
 }
 
 /**

@@ -79,9 +79,6 @@ class OrderEventSubscriber implements EventSubscriberInterface {
    *   The workflow transition event.
    */
   public function onOrderPlaced(WorkflowTransitionEvent $event): void {
-    // Honour the "Order placed" switch on the Integrations page (saved but
-    // never read before, so the SMS went out even when it was off). Covers
-    // the customer and the admin SMS.
     if (!$this->configFactory->get('kwtsms.settings')->get('commerce_order_placed')) {
       return;
     }
@@ -137,7 +134,8 @@ class OrderEventSubscriber implements EventSubscriberInterface {
   /**
    * Handles order fulfill and cancel transitions.
    *
-   * Sends an order_status SMS to the customer.
+   * Sends an order_status SMS to the customer, if the setting for that
+   * transition is on and the order was placed.
    *
    * @param \Drupal\state_machine\Event\WorkflowTransitionEvent $event
    *   The workflow transition event.
@@ -146,25 +144,16 @@ class OrderEventSubscriber implements EventSubscriberInterface {
     /** @var \Drupal\commerce_order\Entity\OrderInterface $order */
     $order = $event->getEntity();
     $transitionId = $event->getTransition()->getId();
+    $setting = $transitionId === 'cancel' ? 'commerce_order_canceled' : 'commerce_order_completed';
 
-    // Honour the "Order completed" (fulfill) and
-    // "Order canceled" (cancel) switches; they were saved but never read.
-    // An unknown transition sends nothing.
-    $switches = [
-      'fulfill' => 'commerce_order_completed',
-      'cancel' => 'commerce_order_canceled',
-    ];
-    $config = $this->configFactory->get('kwtsms.settings');
-    if (!isset($switches[$transitionId]) || !$config->get($switches[$transitionId])) {
-      return;
+    // A cart or draft that was never placed has no placed time.
+    if ($order->getPlacedTime() && $this->configFactory->get('kwtsms.settings')->get($setting)) {
+      $phone = $this->getOrderPhone($order);
+      if ($phone !== '') {
+        $this->sendTemplate([$phone], 'order_status', $order, 'order_status');
+      }
     }
 
-    $phone = $this->getOrderPhone($order);
-    if ($phone !== '') {
-      $this->sendTemplate([$phone], 'order_status', $order, 'order_status');
-    }
-
-    // $transitionId is now read at the top.
     $this->logger->info('Order @id transitioned via @transition.', [
       '@id' => $order->id(),
       '@transition' => $transitionId,

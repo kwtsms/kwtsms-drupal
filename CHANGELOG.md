@@ -8,6 +8,8 @@ All notable changes to the kwtSMS module will be documented in this file.
 - Payment received SMS to customer and admins, can be switched off.
 
 ### Fixed
+- No order status SMS for a cart or draft that was never placed.
+- Order texts now show the order number, total and customer name, so an SMS can be longer.
 - Bug fixes.
 
 ## [1.1.2] - 2026-12-20
