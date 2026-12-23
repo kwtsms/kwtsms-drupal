@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\kwtsms\EventSubscriber;
 
+use Drupal\Core\Authentication\AuthenticationProviderInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\Core\Url;
@@ -15,7 +16,7 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * Keeps a session that waits for its SMS code signed out.
+ * Sends a login to the code page, and refuses a password without a code.
  */
 class TwoFactorSubscriber implements EventSubscriberInterface {
 
@@ -26,10 +27,13 @@ class TwoFactorSubscriber implements EventSubscriberInterface {
    *   The two-factor manager service.
    * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
    *   The current user proxy.
+   * @param \Drupal\Core\Authentication\AuthenticationProviderInterface|null $basicAuth
+   *   The core HTTP Basic provider, when that module is on.
    */
   public function __construct(
     private readonly TwoFactorManager $twoFactorManager,
     private readonly AccountProxyInterface $currentUser,
+    private readonly ?AuthenticationProviderInterface $basicAuth = NULL,
   ) {}
 
   /**
@@ -44,13 +48,13 @@ class TwoFactorSubscriber implements EventSubscriberInterface {
   }
 
   /**
-   * Treats the visitor as anonymous until the code is verified.
+   * Refuses HTTP Basic for users who need a code: it sends only a password.
    */
   public function onRequest(RequestEvent $event): void {
     if (!$event->isMainRequest() || $this->currentUser->isAnonymous()) {
       return;
     }
-    if ($this->twoFactorManager->getPendingUid($event->getRequest()) !== NULL) {
+    if ($this->basicAuth?->applies($event->getRequest()) && $this->twoFactorManager->shouldRequire2fa($this->currentUser)) {
       $this->currentUser->setAccount(new AnonymousUserSession());
     }
   }

@@ -6,6 +6,8 @@ All notable changes to the kwtSMS module will be documented in this file.
 
 ### Upgrade
 - Run database updates (`drush updb`) after the upgrade.
+- With two-factor login on, HTTP Basic authentication no longer works for the two-factor roles. Give an API client an account without these roles.
+- SMS login and SMS password reset need a phone number that belongs to one active account only.
 
 ### Fixed
 - Bug fixes.

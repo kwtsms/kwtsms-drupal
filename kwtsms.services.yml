@@ -67,6 +67,7 @@ services:
     arguments:
       - '@kwtsms.two_factor_manager'
       - '@current_user'
+      - '@?basic_auth.authentication.basic_auth'
     tags:
       - { name: event_subscriber }
 

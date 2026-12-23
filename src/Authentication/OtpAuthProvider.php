@@ -116,9 +116,11 @@ class OtpAuthProvider {
   /**
    * Verifies an OTP code for the given phone and purpose.
    *
-   * Increments the attempt counter on every call. Returns a failure result
-   * when no valid (unused, unexpired) OTP is found, when the attempt limit
-   * is reached, or when the code does not match the stored hash.
+   * Every call takes one attempt before the code is compared, and a code works
+   * once. Both steps are single conditional updates, so parallel requests
+   * cannot pass the limit. Returns a failure result when no valid (unused,
+   * unexpired) OTP is found, when the attempt limit is reached, or when the
+   * code does not match the stored hash.
    *
    * @param string $phone
    *   Normalized phone number.
@@ -139,7 +141,7 @@ class OtpAuthProvider {
       ->condition('o.purpose', $purpose)
       ->condition('o.used', 0)
       ->condition('o.expires', $now, '>')
-      ->orderBy('o.created', 'DESC')
+      ->orderBy('o.id', 'DESC')
       ->range(0, 1)
       ->execute()
       ->fetchObject();
@@ -150,14 +152,14 @@ class OtpAuthProvider {
 
     $lockoutAttempts = (int) ($this->configFactory->get('kwtsms.settings')->get('otp_lockout_attempts') ?? 5);
 
-    // Increment attempts.
-    $newAttempts = (int) $row->attempts + 1;
-    $this->database->update('kwtsms_otp')
-      ->fields(['attempts' => $newAttempts])
+    $counted = $this->database->update('kwtsms_otp')
+      ->expression('attempts', 'attempts + 1')
       ->condition('id', $row->id)
+      ->condition('used', 0)
+      ->condition('attempts', $lockoutAttempts, '<')
       ->execute();
 
-    if ($newAttempts >= $lockoutAttempts) {
+    if (!$counted) {
       return ['valid' => FALSE, 'reason' => 'Too many attempts. Please try again later.', 'uid' => 0];
     }
 
@@ -165,11 +167,16 @@ class OtpAuthProvider {
       return ['valid' => FALSE, 'reason' => 'Invalid or expired code', 'uid' => 0];
     }
 
-    // Mark OTP as used.
-    $this->database->update('kwtsms_otp')
-      ->fields(['used' => 1])
+    // Clear the attempts too: a right code on the last attempt is no lockout.
+    $claimed = $this->database->update('kwtsms_otp')
+      ->fields(['used' => 1, 'attempts' => 0])
       ->condition('id', $row->id)
+      ->condition('used', 0)
       ->execute();
+
+    if (!$claimed) {
+      return ['valid' => FALSE, 'reason' => 'Invalid or expired code', 'uid' => 0];
+    }
 
     return ['valid' => TRUE, 'reason' => '', 'uid' => (int) $row->uid];
   }
@@ -182,13 +189,16 @@ class OtpAuthProvider {
    *
    * @param string $phone
    *   Normalized phone number.
+   * @param string $purpose
+   *   OTP purpose. Each purpose has its own limits, so requests for one cannot
+   *   block another.
    * @param string $ip
    *   The requester's IP address.
    *
    * @return array{allowed: bool, reason: string}
    *   Result with 'allowed' boolean and 'reason' string.
    */
-  public function checkRateLimit(string $phone, string $ip): array {
+  public function checkRateLimit(string $phone, string $purpose, string $ip): array {
     $config        = $this->configFactory->get('kwtsms.settings');
     $perPhoneLimit = (int) ($config->get('otp_per_phone_hour') ?? 5);
     $perIpLimit    = (int) ($config->get('otp_per_ip_hour') ?? 10);
@@ -196,6 +206,7 @@ class OtpAuthProvider {
 
     $phoneCount = (int) $this->database->select('kwtsms_otp', 'o')
       ->condition('o.phone', $phone)
+      ->condition('o.purpose', $purpose)
       ->condition('o.created', $since, '>=')
       ->countQuery()
       ->execute()
@@ -229,11 +240,14 @@ class OtpAuthProvider {
    *
    * @param string $phone
    *   Normalized phone number.
+   * @param string $purpose
+   *   OTP purpose. Each purpose has its own limits, so requests for one cannot
+   *   block another.
    *
    * @return bool
    *   TRUE when the phone is locked out.
    */
-  public function checkLockout(string $phone): bool {
+  public function checkLockout(string $phone, string $purpose): bool {
     $config          = $this->configFactory->get('kwtsms.settings');
     $lockoutAttempts = (int) ($config->get('otp_lockout_attempts') ?? 5);
     $lockoutMinutes  = (int) ($config->get('otp_lockout_minutes') ?? 15);
@@ -241,6 +255,7 @@ class OtpAuthProvider {
 
     $count = (int) $this->database->select('kwtsms_otp', 'o')
       ->condition('o.phone', $phone)
+      ->condition('o.purpose', $purpose)
       ->condition('o.attempts', $lockoutAttempts, '>=')
       ->condition('o.created', $since, '>=')
       ->countQuery()
@@ -255,17 +270,21 @@ class OtpAuthProvider {
    *
    * @param string $phone
    *   Normalized phone number.
+   * @param string $purpose
+   *   OTP purpose. Each purpose has its own limits, so requests for one cannot
+   *   block another.
    *
    * @return bool
    *   TRUE when a resend is not yet allowed (cooldown is active).
    */
-  public function checkResendCooldown(string $phone): bool {
+  public function checkResendCooldown(string $phone, string $purpose): bool {
     $cooldown = (int) ($this->configFactory->get('kwtsms.settings')->get('otp_resend_cooldown') ?? 60);
     $since    = $this->time->getRequestTime() - $cooldown;
 
     $count = (int) $this->database->select('kwtsms_otp', 'o')
       ->condition('o.phone', $phone)
-      ->condition('o.created', $since, '>=')
+      ->condition('o.purpose', $purpose)
+      ->condition('o.created', $since, '>')
       ->countQuery()
       ->execute()
       ->fetchField();
@@ -276,14 +295,16 @@ class OtpAuthProvider {
   /**
    * Looks up a Drupal user ID by their stored phone number field.
    *
-   * Queries users with field_phone matching the given normalized phone.
+   * Queries active users with field_phone matching the given normalized phone.
+   * A number on two active accounts matches none: the code could open the wrong
+   * account.
    * Access checks are bypassed so the lookup works regardless of permissions.
    *
    * @param string $phone
    *   Normalized phone number.
    *
    * @return int|null
-   *   The user ID, or NULL when no matching user is found.
+   *   The user ID, or NULL when not exactly one active user matches.
    */
   public function findUserByPhone(string $phone): ?int {
     $storage = $this->entityTypeManager->getStorage('user');
@@ -291,14 +312,11 @@ class OtpAuthProvider {
     $ids = $storage->getQuery()
       ->accessCheck(FALSE)
       ->condition('field_phone', $phone)
-      ->range(0, 1)
+      ->condition('status', 1)
+      ->range(0, 2)
       ->execute();
 
-    if (empty($ids)) {
-      return NULL;
-    }
-
-    return (int) reset($ids);
+    return count($ids) === 1 ? (int) reset($ids) : NULL;
   }
 
 }

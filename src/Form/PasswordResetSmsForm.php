@@ -132,14 +132,19 @@ class PasswordResetSmsForm extends FormBase {
     $request = $this->getRequest();
     $ip      = (string) ($request->getClientIp() ?? '');
 
-    $rateLimit = $this->otpProvider->checkRateLimit($phone, $ip);
+    $rateLimit = $this->otpProvider->checkRateLimit($phone, 'password_reset', $ip);
     if (!$rateLimit['allowed']) {
       $form_state->setErrorByName('phone', $this->t('@reason', ['@reason' => $rateLimit['reason']]));
       return;
     }
 
-    if ($this->otpProvider->checkLockout($phone)) {
+    if ($this->otpProvider->checkLockout($phone, 'password_reset')) {
       $form_state->setErrorByName('phone', $this->t('This phone number is temporarily locked. Please try again later.'));
+      return;
+    }
+
+    if ($this->otpProvider->checkResendCooldown($phone, 'password_reset')) {
+      $form_state->setErrorByName('phone', $this->t('A code was recently sent. Please wait before requesting another.'));
       return;
     }
 

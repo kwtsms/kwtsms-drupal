@@ -24,9 +24,9 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 /**
  * Decides who needs a second step at login, and runs that step.
  *
- * Core signs the user in first. The session is then marked as pending, and
- * TwoFactorSubscriber treats it as anonymous until the code is verified. This
- * covers every way to log in: form, one-time link and JSON login.
+ * Core signs the user in first. The user is then taken out of the session, and
+ * put back after the code is verified. This covers every way to log in (form,
+ * one-time link, JSON login) and every page, also update.php.
  */
 class TwoFactorManager {
 
@@ -136,7 +136,8 @@ class TwoFactorManager {
     if (!$this->shouldRequire2fa($account)) {
       return;
     }
-    // Mark the session first: no error below can leave it open.
+    // Close the session first: no error below can leave it open.
+    $session->remove('uid');
     $session->set(self::PENDING, (int) $account->id());
     $request->attributes->set(self::STARTED, TRUE);
 
@@ -154,15 +155,15 @@ class TwoFactorManager {
    * Sends a login code, within the request limits.
    */
   private function sendCode(UserInterface $user, string $phone, string $ip): void {
-    if ($this->otpProvider->checkLockout($phone)) {
+    if ($this->otpProvider->checkLockout($phone, 'two_factor')) {
       $this->messenger->addError($this->t('This phone number is temporarily locked. Please try again later.'));
       return;
     }
-    if ($this->otpProvider->checkResendCooldown($phone)) {
+    if ($this->otpProvider->checkResendCooldown($phone, 'two_factor')) {
       $this->messenger->addWarning($this->t('A code was recently sent. Enter that code, or wait before you log in again for a new one.'));
       return;
     }
-    if (!$this->otpProvider->checkRateLimit($phone, $ip)['allowed']) {
+    if (!$this->otpProvider->checkRateLimit($phone, 'two_factor', $ip)['allowed']) {
       $this->messenger->addError($this->t('Too many codes requested. Please try again later.'));
       return;
     }
@@ -208,7 +209,7 @@ class TwoFactorManager {
    *   The user ID, or NULL when no code is needed.
    */
   public function getPendingUid(Request $request): ?int {
-    if ($this->configFactory->get('kwtsms.settings')->get('otp_mode') !== '2fa' || !$request->hasSession()) {
+    if (!$request->hasSession()) {
       return NULL;
     }
     $uid = (int) $request->getSession()->get(self::PENDING, 0);
@@ -227,9 +228,11 @@ class TwoFactorManager {
   public function complete(Request $request): Url {
     $session = $request->getSession();
     $target  = (string) $session->get(self::TARGET, '');
+    $uid = (int) $session->get(self::PENDING, 0);
     $session->remove(self::PENDING);
     $session->remove(self::TARGET);
     $session->migrate();
+    $session->set('uid', $uid);
     return $target === '' ? Url::fromRoute('<front>') : Url::fromUri($target);
   }
 
