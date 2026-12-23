@@ -131,8 +131,8 @@ function kwtsms_form_user_login_form_alter(array &$form, FormStateInterface $for
   if ($url->access()) {
     $form['kwtsms_otp_link'] = [
       '#markup' => '<div class="kwtsms-otp-link"><a href="' .
-      $url->toString() .
-      '">' . t('Login with SMS') . '</a></div>',
+        $url->toString() .
+        '">' . t('Login with SMS') . '</a></div>',
       '#weight' => 100,
     ];
   }
@@ -147,8 +147,8 @@ function kwtsms_form_user_pass_alter(array &$form, FormStateInterface $form_stat
   if ($mode === 'sms_only' || $mode === 'email_sms') {
     $form['kwtsms_sms_link'] = [
       '#markup' => '<div class="kwtsms-sms-reset"><a href="' .
-      Url::fromRoute('kwtsms.password_reset_sms')->toString() .
-      '">' . t('Reset via SMS') . '</a></div>',
+        Url::fromRoute('kwtsms.password_reset_sms')->toString() .
+        '">' . t('Reset via SMS') . '</a></div>',
       '#weight' => 100,
     ];
   }
