@@ -14,6 +14,9 @@
 
 declare(strict_types=1);
 
+use Drupal\Core\Config\FileStorage;
+use Drupal\kwtsms\Service\SmsLogger;
+
 /**
  * Implements hook_schema().
  */
@@ -275,6 +278,7 @@ function kwtsms_install(): void {
     ->set('commerce_order_canceled', FALSE)
     ->set('commerce_low_stock_enabled', FALSE)
     ->set('commerce_low_stock_threshold', 5)
+    ->set('commerce_order_paid_enabled', TRUE)
     ->set('commerce_shipping_enabled', FALSE)
     ->set('commerce_abandoned_cart_enabled', FALSE)
     ->set('commerce_abandoned_cart_hours', 24)
@@ -321,6 +325,63 @@ function kwtsms_update_10301(): void {
       ]);
     }
   }
+}
+
+/**
+ * Add the payment received setting (off) and the new order admin template.
+ */
+function kwtsms_update_10302(): ?string {
+  \Drupal::configFactory()->getEditable('kwtsms.settings')
+    ->set('commerce_order_paid_enabled', FALSE)
+    ->save();
+
+  if (!\Drupal::moduleHandler()->moduleExists('kwtsms_commerce')) {
+    return NULL;
+  }
+  $storage = \Drupal::entityTypeManager()->getStorage('kwtsms_template');
+  if ($storage->load('order_placed_admin') === NULL) {
+    $path = \Drupal::service('extension.list.module')->getPath('kwtsms_commerce');
+    $source = new FileStorage($path . '/config/install');
+    $values = $source->read('kwtsms.template.order_placed_admin');
+    // The new order SMS used the order_paid_admin text before: keep an edited one.
+    $old = $storage->load('order_paid_admin');
+    foreach (['en', 'ar'] as $lang) {
+      $body = $old ? (string) $old->get('body_' . $lang) : '';
+      if ($body !== '' && $body !== (string) $old->get('default_body_' . $lang)) {
+        $values['body_' . $lang] = $body;
+      }
+    }
+    $storage->create($values)->save();
+  }
+
+  return (string) t('The Order placed, Order completed and Order canceled SMS settings now take effect. Check them on the kwtSMS Integrations tab.');
+}
+
+/**
+ * Hide login and reset codes in old SMS log rows.
+ */
+function kwtsms_update_10303(array &$sandbox): void {
+  $database = \Drupal::database();
+  $sandbox['last'] ??= 0;
+  $rows = $database->select('kwtsms_sms_log', 'l')
+    ->fields('l', ['id', 'message'])
+    ->condition('event_type', SmsLogger::CODE_EVENTS, 'IN')
+    ->condition('id', $sandbox['last'], '>')
+    ->orderBy('id')
+    ->range(0, 500)
+    ->execute()
+    ->fetchAllKeyed();
+  foreach ($rows as $id => $message) {
+    $hidden = SmsLogger::hideCode((string) $message);
+    if ($hidden !== (string) $message) {
+      $database->update('kwtsms_sms_log')
+        ->fields(['message' => $hidden])
+        ->condition('id', $id)
+        ->execute();
+    }
+    $sandbox['last'] = $id;
+  }
+  $sandbox['#finished'] = count($rows) < 500 ? 1 : 0;
 }
 
 /**

@@ -21,8 +21,8 @@ free API testing and credits that do not expire.
 ## Features
 
 **Authentication**
-- OTP login: use SMS as the primary login method or as a second factor (2FA), configurable per role
-- Password reset via SMS: configurable as SMS only, Email + SMS, or Email only (default)
+- OTP login: use SMS as the primary login method or as a second factor (2FA) for the roles you choose
+- Password reset via SMS: a "Reset via SMS" link next to the email reset, off by default
 - Rate limiting per phone number and per IP for OTP requests
 - Lockout after failed verification attempts
 
@@ -30,6 +30,7 @@ free API testing and credits that do not expire.
 - User registration SMS to customers and admins
 - Admin alerts for new user registrations
 - Commerce order notifications: order placed, completed and canceled, each with its own switch (via submodule)
+- Payment received SMS to the customer and admins: on for new installs, off after an update; switch it on the Integrations tab
 - Commerce low stock alerts to admins when product stock drops below threshold
 - Commerce shipping status update notifications to customers
 - Commerce abandoned cart SMS reminders via cron
@@ -38,7 +39,7 @@ free API testing and credits that do not expire.
 - **Dashboard**: read-only status overview, SMS stats, 30-day volume chart
 - **Settings**: global on/off, test mode, country code, sender ID, OTP/2FA config, rate limits, language
 - **Gateway**: API login/logout, cached balance/sender IDs/coverage, test SMS card
-- **Templates**: multilingual message templates (EN/AR) with Drupal Token placeholders, character counter
+- **Templates**: multilingual message templates (EN/AR) with Drupal Token placeholders
 - **Integrations**: Commerce event toggles (when submodule enabled)
 - **Logs**: filterable SMS log with CSV export and clear
 - **Help**: setup guide, feature overview, support links
@@ -48,8 +49,8 @@ free API testing and credits that do not expire.
 - Phone normalization: Arabic/Hindi digit conversion, leading zero handling, country code prepend
 - Message cleaning: strip emoji, hidden Unicode chars, HTML tags
 - Drupal Token system integration with custom tokens: `[kwtsms:otp-code]`, `[kwtsms:sender-id]`, `[kwtsms:balance]`
-- Events for module integration: `kwtsms.otp_request` (pre-validation) and `kwtsms.sms_send` (pre-send hooks)
-- SMS Framework v2 gateway plugin via bridge submodule
+- Event for module integration: `kwtsms.otp_request`, to block a code request before the SMS is sent
+- SMS Framework 3.x gateway plugin via bridge submodule
 - Log retention policy: auto-delete logs older than configurable days
 - Daily cron sync for balance, sender IDs, and coverage
 - Automatic expired OTP cleanup
@@ -58,7 +59,7 @@ free API testing and credits that do not expire.
 
 - Drupal 10.3 or 11
 - PHP 8.2+
-- A kwtSMS account (free test account, no papers): https://www.kwtsms.com/cportal/signup/?utm_source=drupal&utm_medium=readme&utm_campaign=integrations
+- A kwtSMS account (free test account, no papers; sign up from a connection in Kuwait): https://www.kwtsms.com/cportal/signup/?utm_source=drupal&utm_medium=readme&utm_campaign=integrations
 
 **Optional:**
 - [Drupal Commerce](https://www.drupal.org/project/commerce): enable the `kwtsms_commerce` submodule for order notifications
@@ -108,7 +109,7 @@ kwtsms/                          Base module (standalone)
   translations/kwtsms.ar.po     Arabic translations
   modules/kwtsms_commerce/       Commerce submodule
     src/EventSubscriber/         Order transition event subscriber
-    config/install/              4 Commerce templates + 3 new (low stock, shipping, abandoned cart)
+    config/install/              5 Commerce templates + 3 new (low stock, shipping, abandoned cart)
   modules/kwtsms_smsframework/   SMS Framework bridge submodule
     src/Plugin/SmsGateway/       SMS Framework gateway plugin
 ```
@@ -140,13 +141,13 @@ See [SECURITY.md](SECURITY.md) for vulnerability reporting.
 
 ## Roadmap
 
-**v1.2 (next)**
+**Next**
 - Bulk SMS send from admin UI
 - Scheduled/marketing SMS campaigns
 - Webform integration submodule
 - IP blacklist/VPN filtering for OTP abuse prevention
 
-**v1.3**
+**Later**
 - SMS delivery analytics dashboard (success rates, trends)
 - Audit log with export for compliance
 

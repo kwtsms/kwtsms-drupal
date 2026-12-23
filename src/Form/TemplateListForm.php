@@ -7,7 +7,6 @@ namespace Drupal\kwtsms\Form;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Render\RendererInterface;
 use Drupal\Core\Url;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -21,12 +20,9 @@ class TemplateListForm extends FormBase {
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager.
-   * @param \Drupal\Core\Render\RendererInterface $renderer
-   *   The renderer service.
    */
   public function __construct(
     private readonly EntityTypeManagerInterface $entityTypeManager,
-    private readonly RendererInterface $renderer,
   ) {}
 
   /**
@@ -35,7 +31,6 @@ class TemplateListForm extends FormBase {
   public static function create(ContainerInterface $container): static {
     return new static(
       $container->get('entity_type.manager'),
-      $container->get('renderer'),
     );
   }
 
@@ -89,54 +84,39 @@ class TemplateListForm extends FormBase {
       $this->t('Actions'),
     ];
 
-    $rows = [];
-    $resetButtons = [];
+    $form['table'] = [
+      '#type'   => 'table',
+      '#header' => $header,
+      '#empty'  => $this->t('No templates found.'),
+    ];
 
     foreach ($grouped as $categoryTemplates) {
       foreach ($categoryTemplates as $template) {
         $id = $template->id();
-
-        $actions = [
-          '#type' => 'link',
-          '#title' => $this->t('Edit'),
-          '#url' => Url::fromRoute('kwtsms.template_edit', ['kwtsms_template' => $id]),
-          '#attributes' => ['class' => ['button', 'button--small']],
+        $form['table'][$id] = [
+          'label' => ['#plain_text' => (string) $template->label()],
+          'category' => ['#plain_text' => (string) ($categoryLabels[$template->getCategory()] ?? $template->getCategory())],
+          'recipient' => ['#plain_text' => (string) ($recipientLabels[$template->getRecipientType()] ?? $template->getRecipientType())],
+          'system' => ['#plain_text' => (string) ($template->isSystem() ? $this->t('Yes') : $this->t('No'))],
+          'actions' => [
+            'edit' => [
+              '#type' => 'link',
+              '#title' => $this->t('Edit'),
+              '#url' => Url::fromRoute('kwtsms.template_edit', ['kwtsms_template' => $id]),
+              '#attributes' => ['class' => ['button', 'button--small']],
+            ],
+          ],
         ];
-
-        $actionMarkup = $this->renderer->render($actions);
-
         if ($template->isSystem()) {
-          $resetKey = 'reset_' . $id;
-          $resetButtons[$resetKey] = [
+          $form['table'][$id]['actions']['reset'] = [
             '#type'   => 'submit',
             '#value'  => $this->t('Reset to Default'),
-            '#name'   => $resetKey,
-            '#submit' => ['::submitForm'],
+            '#name'   => 'reset_' . $id,
             '#attributes' => ['data-template-id' => $id, 'class' => ['button', 'button--small', 'button--danger']],
           ];
-          $resetMarkup = $this->renderer->render($resetButtons[$resetKey]);
-          $actionMarkup .= ' ' . $resetMarkup;
         }
-
-        $catLabel = $categoryLabels[$template->getCategory()] ?? $template->getCategory();
-        $recLabel = $recipientLabels[$template->getRecipientType()] ?? $template->getRecipientType();
-
-        $rows[] = [
-          $template->label(),
-          $catLabel,
-          $recLabel,
-          $template->isSystem() ? $this->t('Yes') : $this->t('No'),
-          ['data' => ['#markup' => $actionMarkup]],
-        ];
       }
     }
-
-    $form['table'] = [
-      '#type'   => 'table',
-      '#header' => $header,
-      '#rows'   => $rows,
-      '#empty'  => $this->t('No templates found.'),
-    ];
 
     return $form;
   }

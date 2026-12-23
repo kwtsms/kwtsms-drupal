@@ -19,6 +19,11 @@ use Psr\Log\LoggerInterface;
 class SmsLogger {
 
   /**
+   * Event types whose message holds a login or reset code.
+   */
+  public const CODE_EVENTS = ['otp_login', '2fa', 'password_reset'];
+
+  /**
    * Constructs an SmsLogger instance.
    *
    * @param \Drupal\Core\Database\Connection $database
@@ -65,6 +70,11 @@ class SmsLogger {
 
     $row = array_merge($defaults, $data);
 
+    // A login or reset code works for minutes: the log must not show it.
+    if (in_array($row['event_type'], self::CODE_EVENTS, TRUE)) {
+      $row['message'] = self::hideCode((string) ($row['message'] ?? ''));
+    }
+
     if (isset($row['api_response']) && $row['api_response'] !== NULL) {
       $row['api_response'] = $this->stripCredentials((string) $row['api_response']);
     }
@@ -72,6 +82,19 @@ class SmsLogger {
     $this->database->insert('kwtsms_sms_log')
       ->fields($row)
       ->execute();
+  }
+
+  /**
+   * Replaces each run of 4 or more digits with stars.
+   *
+   * @param string $message
+   *   The message text.
+   *
+   * @return string
+   *   The text without the code.
+   */
+  public static function hideCode(string $message): string {
+    return preg_replace('/\d{4,}/', '***', $message) ?? '***';
   }
 
   /**

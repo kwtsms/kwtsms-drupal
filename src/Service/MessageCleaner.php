@@ -38,7 +38,7 @@ class MessageCleaner {
    * Cleans SMS text by stripping HTML, non-Latin digits, emoji, and controls.
    *
    * Steps applied in order:
-   *  1. Strip HTML tags (including script/style content via strip_tags).
+   *  1. Strip HTML tags (including script/style content).
    *  2. Convert Arabic-Indic (U+0660-U+0669) and Extended Arabic-Indic
    *     (U+06F0-U+06F9) digits to ASCII equivalents.
    *  3. Strip emoji in Unicode ranges: U+1F000-U+1FFFF, U+2600-U+27BF,
@@ -57,7 +57,8 @@ class MessageCleaner {
    *   The cleaned SMS text.
    */
   public function clean(string $text): string {
-    // Step 1: strip HTML tags.
+    // Step 1: strip script and style blocks, then HTML tags.
+    $text = preg_replace('#<(script|style)\b[^>]*>.*?</\1\s*>#is', '', $text) ?? $text;
     $text = strip_tags($text);
 
     // Step 2: convert Arabic-Indic and Extended Arabic-Indic digits.

@@ -116,18 +116,18 @@ class OtpLoginForm extends FormBase {
     $request = $this->getRequest();
     $ip      = (string) ($request->getClientIp() ?? '');
 
-    $rateLimit = $this->otpProvider->checkRateLimit($phone, $ip);
+    $rateLimit = $this->otpProvider->checkRateLimit($phone, 'login', $ip);
     if (!$rateLimit['allowed']) {
       $form_state->setErrorByName('phone', $this->t('@reason', ['@reason' => $rateLimit['reason']]));
       return;
     }
 
-    if ($this->otpProvider->checkLockout($phone)) {
+    if ($this->otpProvider->checkLockout($phone, 'login')) {
       $form_state->setErrorByName('phone', $this->t('This phone number is temporarily locked. Please try again later.'));
       return;
     }
 
-    if ($this->otpProvider->checkResendCooldown($phone)) {
+    if ($this->otpProvider->checkResendCooldown($phone, 'login')) {
       $form_state->setErrorByName('phone', $this->t('A code was recently sent. Please wait before requesting another.'));
       return;
     }
@@ -149,9 +149,9 @@ class OtpLoginForm extends FormBase {
     $event = new OtpRequestEvent($phone, 'login', $this->getRequest()->getClientIp() ?? '');
     $this->eventDispatcher->dispatch($event, OtpRequestEvent::EVENT_NAME);
     if ($event->isBlocked()) {
-      // Silently log, don't reveal to user (anti-enumeration).
       $this->smsLogger->info('OTP request blocked: @reason', ['@reason' => $event->getBlockReason()]);
-      // Still show the same neutral message.
+      $this->messenger()->addError($this->t('The code could not be sent. Please try again later.'));
+      return;
     }
 
     // Look up user, but never reveal whether one was found (anti-enumeration).
@@ -180,6 +180,7 @@ class OtpLoginForm extends FormBase {
     // Store the normalized phone for the verify step.
     $store = $this->tempStoreFactory->get('kwtsms_otp');
     $store->set('otp_phone', $phone);
+    $store->set('otp_purpose', 'login');
 
     // Anti-enumeration: same message regardless of whether user exists.
     $this->messenger()->addStatus(

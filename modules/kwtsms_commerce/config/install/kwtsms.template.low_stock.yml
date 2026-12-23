@@ -7,3 +7,7 @@ default_body_en: 'Low stock alert: [commerce_product:title] has only [kwtsms:sto
 default_body_ar: 'تنبيه مخزون منخفض: [commerce_product:title] متبقي [kwtsms:stock-level] وحدات فقط على [site:name].'
 recipient_type: admin
 system: true
+dependencies:
+  enforced:
+    module:
+      - kwtsms_commerce

@@ -185,19 +185,22 @@ class KwtsmsGateway {
       $verification = $this->phoneNormalizer->verify($normalized);
 
       if (!$verification['valid']) {
-        $msg = sprintf('Skipping "%s": %s', $raw, $verification['reason']);
-        $this->logger->notice('kwtSMS: @msg', ['@msg' => $msg]);
-        $errors[] = $msg;
+        $errors[] = sprintf('Skipping "%s": %s', $raw, $verification['reason']);
+        $this->logger->notice('kwtSMS: number ending in @end skipped: @reason', [
+          '@end' => substr($normalized, -3),
+          '@reason' => $verification['reason'],
+        ]);
         continue;
       }
 
       if ($coverage !== NULL && !$this->isCovered($normalized, $coverage)) {
-        $msg = sprintf(
+        $errors[] = sprintf(
           'Skipping "%s": country prefix not in coverage.',
           $normalized
         );
-        $this->logger->notice('kwtSMS: @msg', ['@msg' => $msg]);
-        $errors[] = $msg;
+        $this->logger->notice('kwtSMS: number ending in @end skipped: country prefix not in coverage.', [
+          '@end' => substr($normalized, -3),
+        ]);
         continue;
       }
 
@@ -586,12 +589,12 @@ class KwtsmsGateway {
         ? sprintf(
           'Test SMS queued (test mode). Msg-ID: %s',
           $apiResult['msg-id'] ?? 'N/A'
-        )
+      )
         : sprintf(
           '%s: %s',
           $apiResult['code'] ?? 'ERROR',
           $apiResult['description'] ?? 'Unknown error.'
-        ),
+      ),
     ];
   }
 
@@ -794,14 +797,16 @@ class KwtsmsGateway {
         // JSON body (code, description). Without this Guzzle threw on 4xx and
         // the admin saw only "API request failed".
         'http_errors' => FALSE,
+        // A followed redirect would post the login and message elsewhere.
+        'allow_redirects' => FALSE,
       ]);
 
       $body = (string) $response->getBody();
       $data = json_decode($body, TRUE);
 
-      if (!is_array($data)) {
+      if (!is_array($data) || intdiv((int) $response->getStatusCode(), 100) === 3) {
         $this->logger->error(
-          'kwtSMS: non-JSON response from @endpoint: @body',
+          'kwtSMS: non-JSON or redirect response from @endpoint: @body',
           ['@endpoint' => $endpoint, '@body' => substr($body, 0, 500)],
         );
         return NULL;
@@ -996,10 +1001,10 @@ class KwtsmsGateway {
   /**
    * Returns the cached balance, or NULL if not cached.
    *
-   * @return int|null
-   *   The cached balance integer, or NULL.
+   * @return float|null
+   *   The cached balance, or NULL.
    */
-  private function getCachedBalance(): ?float {
+  public function getCachedBalance(): ?float {
     $value = $this->getCachedValue('balance');
     // float, the API may return decimal credits; (int) cut 0.5 to 0.
     return $value !== NULL ? (float) $value : NULL;
