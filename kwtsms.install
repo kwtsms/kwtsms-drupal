@@ -15,6 +15,7 @@
 declare(strict_types=1);
 
 use Drupal\Core\Config\FileStorage;
+use Drupal\kwtsms\Service\SmsLogger;
 
 /**
  * Implements hook_schema().
@@ -354,6 +355,33 @@ function kwtsms_update_10302(): ?string {
   }
 
   return (string) t('The Order placed, Order completed and Order canceled SMS settings now take effect. Check them on the kwtSMS Integrations tab.');
+}
+
+/**
+ * Hide login and reset codes in old SMS log rows.
+ */
+function kwtsms_update_10303(array &$sandbox): void {
+  $database = \Drupal::database();
+  $sandbox['last'] ??= 0;
+  $rows = $database->select('kwtsms_sms_log', 'l')
+    ->fields('l', ['id', 'message'])
+    ->condition('event_type', SmsLogger::CODE_EVENTS, 'IN')
+    ->condition('id', $sandbox['last'], '>')
+    ->orderBy('id')
+    ->range(0, 500)
+    ->execute()
+    ->fetchAllKeyed();
+  foreach ($rows as $id => $message) {
+    $hidden = SmsLogger::hideCode((string) $message);
+    if ($hidden !== (string) $message) {
+      $database->update('kwtsms_sms_log')
+        ->fields(['message' => $hidden])
+        ->condition('id', $id)
+        ->execute();
+    }
+    $sandbox['last'] = $id;
+  }
+  $sandbox['#finished'] = count($rows) < 500 ? 1 : 0;
 }
 
 /**

@@ -21,7 +21,7 @@ class SmsLogger {
   /**
    * Event types whose message holds a login or reset code.
    */
-  private const CODE_EVENTS = ['otp_login', '2fa', 'password_reset'];
+  public const CODE_EVENTS = ['otp_login', '2fa', 'password_reset'];
 
   /**
    * Constructs an SmsLogger instance.
