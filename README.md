@@ -21,8 +21,8 @@ free API testing and credits that do not expire.
 ## Features
 
 **Authentication**
-- OTP login: use SMS as the primary login method or as a second factor (2FA), configurable per role
-- Password reset via SMS: configurable as SMS only, Email + SMS, or Email only (default)
+- OTP login: use SMS as the primary login method or as a second factor (2FA) for the roles you choose
+- Password reset via SMS: a "Reset via SMS" link next to the email reset, off by default
 - Rate limiting per phone number and per IP for OTP requests
 - Lockout after failed verification attempts
 
@@ -39,7 +39,7 @@ free API testing and credits that do not expire.
 - **Dashboard**: read-only status overview, SMS stats, 30-day volume chart
 - **Settings**: global on/off, test mode, country code, sender ID, OTP/2FA config, rate limits, language
 - **Gateway**: API login/logout, cached balance/sender IDs/coverage, test SMS card
-- **Templates**: multilingual message templates (EN/AR) with Drupal Token placeholders, character counter
+- **Templates**: multilingual message templates (EN/AR) with Drupal Token placeholders
 - **Integrations**: Commerce event toggles (when submodule enabled)
 - **Logs**: filterable SMS log with CSV export and clear
 - **Help**: setup guide, feature overview, support links
@@ -49,8 +49,8 @@ free API testing and credits that do not expire.
 - Phone normalization: Arabic/Hindi digit conversion, leading zero handling, country code prepend
 - Message cleaning: strip emoji, hidden Unicode chars, HTML tags
 - Drupal Token system integration with custom tokens: `[kwtsms:otp-code]`, `[kwtsms:sender-id]`, `[kwtsms:balance]`
-- Events for module integration: `kwtsms.otp_request` (pre-validation) and `kwtsms.sms_send` (pre-send hooks)
-- SMS Framework v2 gateway plugin via bridge submodule
+- Event for module integration: `kwtsms.otp_request`, to block a code request before the SMS is sent
+- SMS Framework 3.x gateway plugin via bridge submodule
 - Log retention policy: auto-delete logs older than configurable days
 - Daily cron sync for balance, sender IDs, and coverage
 - Automatic expired OTP cleanup
@@ -141,13 +141,13 @@ See [SECURITY.md](SECURITY.md) for vulnerability reporting.
 
 ## Roadmap
 
-**v1.2 (next)**
+**Next**
 - Bulk SMS send from admin UI
 - Scheduled/marketing SMS campaigns
 - Webform integration submodule
 - IP blacklist/VPN filtering for OTP abuse prevention
 
-**v1.3**
+**Later**
 - SMS delivery analytics dashboard (success rates, trends)
 - Audit log with export for compliance
 

@@ -10,6 +10,8 @@ use Drupal\sms\Message\SmsMessageInterface;
 use Drupal\sms\Message\SmsMessageResultInterface;
 use Drupal\sms\Message\SmsMessageResult;
 use Drupal\sms\Message\SmsDeliveryReport;
+use Drupal\sms\Message\SmsMessageReportStatus;
+use Drupal\sms\Message\SmsMessageResultStatus;
 use Drupal\sms\Plugin\SmsGatewayPluginBase;
 use Drupal\kwtsms\Service\KwtsmsGateway as KwtsmsGatewayService;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -86,7 +88,8 @@ class KwtSmsGateway extends SmsGatewayPluginBase implements ContainerFactoryPlug
     $result = new SmsMessageResult();
 
     if (!$this->kwtsmsGateway->isConnected()) {
-      $result->setError(SmsMessageResult::ERROR, 'kwtSMS gateway is not connected.');
+      $result->setError(SmsMessageResultStatus::ERROR);
+      $result->setErrorMessage('kwtSMS gateway is not connected.');
       return $result;
     }
 
@@ -104,17 +107,18 @@ class KwtSmsGateway extends SmsGatewayPluginBase implements ContainerFactoryPlug
       foreach ($recipients as $recipient) {
         $report = new SmsDeliveryReport();
         $report->setRecipient($recipient);
-        $report->setStatus(SmsDeliveryReport::STATUS_DELIVERED);
+        $report->setStatus(SmsMessageReportStatus::QUEUED);
         $result->addReport($report);
       }
     }
     else {
       $errorMsg = implode(', ', $sendResult['errors'] ?? ['Unknown error']);
-      $result->setError(SmsMessageResult::ERROR, $errorMsg);
+      $result->setError(SmsMessageResultStatus::ERROR);
+      $result->setErrorMessage($errorMsg);
       foreach ($recipients as $recipient) {
         $report = new SmsDeliveryReport();
         $report->setRecipient($recipient);
-        $report->setStatus(SmsDeliveryReport::STATUS_REJECTED);
+        $report->setStatus(SmsMessageReportStatus::REJECTED);
         $report->setStatusMessage($errorMsg);
         $result->addReport($report);
       }

@@ -149,9 +149,9 @@ class OtpLoginForm extends FormBase {
     $event = new OtpRequestEvent($phone, 'login', $this->getRequest()->getClientIp() ?? '');
     $this->eventDispatcher->dispatch($event, OtpRequestEvent::EVENT_NAME);
     if ($event->isBlocked()) {
-      // Silently log, don't reveal to user (anti-enumeration).
       $this->smsLogger->info('OTP request blocked: @reason', ['@reason' => $event->getBlockReason()]);
-      // Still show the same neutral message.
+      $this->messenger()->addError($this->t('The code could not be sent. Please try again later.'));
+      return;
     }
 
     // Look up user, but never reveal whether one was found (anti-enumeration).
@@ -180,6 +180,7 @@ class OtpLoginForm extends FormBase {
     // Store the normalized phone for the verify step.
     $store = $this->tempStoreFactory->get('kwtsms_otp');
     $store->set('otp_phone', $phone);
+    $store->set('otp_purpose', 'login');
 
     // Anti-enumeration: same message regardless of whether user exists.
     $this->messenger()->addStatus(

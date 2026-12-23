@@ -744,3 +744,30 @@ msgstr "تحذف سجلات الرسائل الأقدم من هذه المدة �
 
 msgid "Password reset failed. Please try again."
 msgstr "تعذرت إعادة تعيين كلمة المرور. حاول مرة أخرى."
+
+msgid "The Order placed, Order completed and Order canceled SMS settings now take effect. Check them on the kwtSMS Integrations tab."
+msgstr "إعدادات رسائل تأكيد الطلب واكتماله وإلغائه أصبحت فعالة الآن. راجعها في تبويب التكاملات."
+
+msgid "Configure your sender ID in the main kwtSMS Gateway tab."
+msgstr "اختر اسم المرسل من تبويب البوابة في إعدادات kwtSMS."
+
+msgid "Your account has no valid phone number for the code. Contact the site administrator."
+msgstr "لا يوجد في حسابك رقم هاتف صالح لإرسال الرمز. تواصل مع مدير الموقع."
+
+msgid "A code was recently sent. Enter that code, or wait before you log in again for a new one."
+msgstr "تم إرسال رمز قبل قليل. أدخل ذلك الرمز، أو انتظر ثم سجل الدخول مجددا لطلب رمز جديد."
+
+msgid "Too many codes requested. Please try again later."
+msgstr "عدد طلبات الرمز كبير. حاول مرة أخرى لاحقا."
+
+msgid "The code could not be sent. Please try again later."
+msgstr "تعذر إرسال الرمز. حاول مرة أخرى لاحقا."
+
+msgid "With 2FA, users in the roles below need a phone number in their account (field_phone). Without one they cannot log in."
+msgstr "مع المصادقة الثنائية (2FA)، يحتاج مستخدمو الأدوار أدناه إلى رقم هاتف في حساباتهم (field_phone). بدونه لا يمكنهم تسجيل الدخول."
+
+msgid "Users who log in with 2FA always reset by email."
+msgstr "من يسجل الدخول بالمصادقة الثنائية (2FA) يعيد تعيين كلمة المرور بالبريد الإلكتروني فقط."
+
+msgid "Not set"
+msgstr "غير محدد"

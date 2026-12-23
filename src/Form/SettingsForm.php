@@ -150,6 +150,7 @@ class SettingsForm extends ConfigFormBase {
         '2fa'      => $this->t('Two-factor authentication (2FA)'),
       ],
       '#default_value' => (string) ($config->get('otp_mode') ?? 'disabled'),
+      '#description'   => $this->t('With 2FA, users in the roles below need a phone number in their account (field_phone). Without one they cannot log in.'),
     ];
 
     // Build role checkboxes, excluding the anonymous role.
@@ -181,6 +182,7 @@ class SettingsForm extends ConfigFormBase {
         'email_sms'  => $this->t('Email and SMS'),
       ],
       '#default_value' => (string) ($config->get('password_reset_mode') ?? 'email_only'),
+      '#description'   => $this->t('Users who log in with 2FA always reset by email.'),
     ];
 
     // -------------------------------------------------------------------------

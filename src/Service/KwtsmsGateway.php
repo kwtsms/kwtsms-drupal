@@ -185,19 +185,22 @@ class KwtsmsGateway {
       $verification = $this->phoneNormalizer->verify($normalized);
 
       if (!$verification['valid']) {
-        $msg = sprintf('Skipping "%s": %s', $raw, $verification['reason']);
-        $this->logger->notice('kwtSMS: @msg', ['@msg' => $msg]);
-        $errors[] = $msg;
+        $errors[] = sprintf('Skipping "%s": %s', $raw, $verification['reason']);
+        $this->logger->notice('kwtSMS: number ending in @end skipped: @reason', [
+          '@end' => substr($normalized, -3),
+          '@reason' => $verification['reason'],
+        ]);
         continue;
       }
 
       if ($coverage !== NULL && !$this->isCovered($normalized, $coverage)) {
-        $msg = sprintf(
+        $errors[] = sprintf(
           'Skipping "%s": country prefix not in coverage.',
           $normalized
         );
-        $this->logger->notice('kwtSMS: @msg', ['@msg' => $msg]);
-        $errors[] = $msg;
+        $this->logger->notice('kwtSMS: number ending in @end skipped: country prefix not in coverage.', [
+          '@end' => substr($normalized, -3),
+        ]);
         continue;
       }
 
@@ -586,12 +589,12 @@ class KwtsmsGateway {
         ? sprintf(
           'Test SMS queued (test mode). Msg-ID: %s',
           $apiResult['msg-id'] ?? 'N/A'
-        )
+      )
         : sprintf(
           '%s: %s',
           $apiResult['code'] ?? 'ERROR',
           $apiResult['description'] ?? 'Unknown error.'
-        ),
+      ),
     ];
   }
 

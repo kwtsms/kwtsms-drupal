@@ -2,6 +2,14 @@
 
 All notable changes to the kwtSMS module will be documented in this file.
 
+## [1.2.1] - Unreleased
+
+### Upgrade
+- Run database updates (`drush updb`) after the upgrade.
+
+### Fixed
+- Bug fixes.
+
 ## [1.2.0] - 2026-12-27
 
 ### Upgrade

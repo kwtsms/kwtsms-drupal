@@ -53,7 +53,29 @@ services:
     arguments:
       - '@kwtsms.otp_provider'
       - '@config.factory'
+      - '@entity_type.manager'
+      - '@request_stack'
+      - '@event_dispatcher'
+      - '@kwtsms.gateway'
+      - '@kwtsms.template_renderer'
+      - '@kwtsms.phone_normalizer'
+      - '@kwtsms.logger'
+      - '@messenger'
+
+  kwtsms.two_factor_subscriber:
+    class: Drupal\kwtsms\EventSubscriber\TwoFactorSubscriber
+    arguments:
+      - '@kwtsms.two_factor_manager'
       - '@current_user'
+    tags:
+      - { name: event_subscriber }
+
+  kwtsms.otp_mode_access:
+    class: Drupal\kwtsms\Access\OtpModeAccessCheck
+    arguments:
+      - '@config.factory'
+    tags:
+      - { name: access_check, applies_to: _kwtsms_otp_mode }
 
   kwtsms.user_event_subscriber:
     class: Drupal\kwtsms\EventSubscriber\UserEventSubscriber

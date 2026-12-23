@@ -106,8 +106,8 @@ class OtpAuthProvider {
       ->execute();
 
     $this->smsLogger->info(
-      'OTP generated for @phone purpose @purpose',
-      ['@phone' => $phone, '@purpose' => $purpose],
+      'OTP generated for a number ending in @phone, purpose @purpose',
+      ['@phone' => substr($phone, -3), '@purpose' => $purpose],
     );
 
     return $code;

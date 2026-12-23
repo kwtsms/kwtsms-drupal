@@ -7,3 +7,7 @@ default_body_en: 'Payment received for order #[commerce_order:order-number]. Tha
 default_body_ar: 'تم استلام الدفع للطلب #[commerce_order:order-number]. شكرا لك!'
 recipient_type: customer
 system: true
+dependencies:
+  enforced:
+    module:
+      - kwtsms_commerce

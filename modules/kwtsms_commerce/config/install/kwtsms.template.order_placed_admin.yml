@@ -7,3 +7,7 @@ default_body_en: 'New order #[commerce_order:order-number] from [commerce_order:
 default_body_ar: 'طلب جديد #[commerce_order:order-number] من [commerce_order:billing-profile:entity:address:given_name]، [commerce_order:total-price:formatted]'
 recipient_type: admin
 system: true
+dependencies:
+  enforced:
+    module:
+      - kwtsms_commerce

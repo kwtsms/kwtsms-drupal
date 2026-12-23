@@ -206,6 +206,7 @@ class LogsForm extends FormBase {
       '#name'   => 'clear',
       '#attributes' => ['class' => ['button', 'button--danger']],
       '#limit_validation_errors' => [],
+      '#access' => $this->currentUser()->hasPermission('administer kwtsms'),
     ];
 
     return $form;
