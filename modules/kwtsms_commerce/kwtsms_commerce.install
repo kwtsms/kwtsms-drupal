@@ -1,0 +1,15 @@
+<?php
+
+/**
+ * @file
+ * Uninstall function for kwtSMS Commerce.
+ */
+
+declare(strict_types=1);
+
+/**
+ * Implements hook_uninstall().
+ */
+function kwtsms_commerce_uninstall(): void {
+  \Drupal::keyValue('kwtsms_commerce.payment_sms')->deleteAll();
+}

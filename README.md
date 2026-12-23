@@ -30,6 +30,7 @@ free API testing and credits that do not expire.
 - User registration SMS to customers and admins
 - Admin alerts for new user registrations
 - Commerce order notifications: order placed, completed and canceled, each with its own switch (via submodule)
+- Payment received SMS to the customer and admins: on for new installs, off after an update; switch it on the Integrations tab
 - Commerce low stock alerts to admins when product stock drops below threshold
 - Commerce shipping status update notifications to customers
 - Commerce abandoned cart SMS reminders via cron
@@ -108,7 +109,7 @@ kwtsms/                          Base module (standalone)
   translations/kwtsms.ar.po     Arabic translations
   modules/kwtsms_commerce/       Commerce submodule
     src/EventSubscriber/         Order transition event subscriber
-    config/install/              4 Commerce templates + 3 new (low stock, shipping, abandoned cart)
+    config/install/              5 Commerce templates + 3 new (low stock, shipping, abandoned cart)
   modules/kwtsms_smsframework/   SMS Framework bridge submodule
     src/Plugin/SmsGateway/       SMS Framework gateway plugin
 ```

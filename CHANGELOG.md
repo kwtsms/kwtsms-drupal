@@ -2,7 +2,21 @@
 
 All notable changes to the kwtSMS module will be documented in this file.
 
-## [Unreleased]
+## [1.2.0] - 2026-12-27
+
+### Upgrade
+- Run database updates (`drush updb`) after the upgrade.
+- The new order SMS to the admins has its own template now. A text you edited is copied to it. Check the Order Paid (Admin) text before you switch on the payment received SMS.
+- Order texts now show the order number, total and customer name, so an SMS can be longer.
+
+### Added
+- Commerce: payment received SMS to the customer and the admins. It is on for a new install. After an upgrade it is off: switch it on in the kwtSMS Integrations tab.
+
+### Changed
+- Arabic: test mode, Sender ID and queue use the same words as the kwtSMS account.
+
+### Fixed
+- Bug fixes.
 
 ## [1.1.2] - 2026-12-20
 

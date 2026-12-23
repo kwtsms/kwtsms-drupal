@@ -96,6 +96,13 @@ class IntegrationsForm extends ConfigFormBase {
         '#default_value' => (bool) $config->get('commerce_order_canceled'),
       ];
 
+      $form['commerce']['commerce_order_paid_enabled'] = [
+        '#type'          => 'checkbox',
+        '#title'         => $this->t('Payment received'),
+        '#description'   => $this->t('Send an SMS to the customer and the admin phones when an order is paid.'),
+        '#default_value' => (bool) $config->get('commerce_order_paid_enabled'),
+      ];
+
       $form['commerce']['commerce_shipping_enabled'] = [
         '#type'          => 'checkbox',
         '#title'         => $this->t('Shipping status updates'),
@@ -184,6 +191,7 @@ class IntegrationsForm extends ConfigFormBase {
         ->set('commerce_order_placed', (bool) $form_state->getValue('commerce_order_placed'))
         ->set('commerce_order_completed', (bool) $form_state->getValue('commerce_order_completed'))
         ->set('commerce_order_canceled', (bool) $form_state->getValue('commerce_order_canceled'))
+        ->set('commerce_order_paid_enabled', (bool) $form_state->getValue('commerce_order_paid_enabled'))
         ->set('commerce_shipping_enabled', (bool) $form_state->getValue('commerce_shipping_enabled'))
         ->set('commerce_low_stock_enabled', (bool) $form_state->getValue('commerce_low_stock_enabled'))
         ->set('commerce_low_stock_threshold', (int) $form_state->getValue('commerce_low_stock_threshold'))
