@@ -589,6 +589,12 @@ msgstr "طلب ملغى"
 msgid "Send an SMS when an order is canceled."
 msgstr "إرسال رسالة SMS عند إلغاء الطلب."
 
+msgid "Payment received"
+msgstr "استلام الدفع"
+
+msgid "Send an SMS to the customer and the admin phones when an order is paid."
+msgstr "إرسال رسالة SMS إلى العميل وأرقام هاتف المشرفين عند دفع الطلب."
+
 msgid "Future Integrations"
 msgstr "تكاملات مستقبلية"
 

@@ -64,3 +64,46 @@ function kwtsms_commerce_tokens(string $type, array $tokens, array $data, array 
   }
   return $replacements;
 }
+
+/**
+ * Implements hook_ENTITY_TYPE_insert() for commerce_order.
+ */
+function kwtsms_commerce_commerce_order_insert(OrderInterface $order): void {
+  _kwtsms_commerce_payment_sms($order);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_update() for commerce_order.
+ */
+function kwtsms_commerce_commerce_order_update(OrderInterface $order): void {
+  _kwtsms_commerce_payment_sms($order);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_delete() for commerce_order.
+ */
+function kwtsms_commerce_commerce_order_delete(OrderInterface $order): void {
+  \Drupal::keyValue('kwtsms_commerce.payment_sms')->delete((string) $order->id());
+}
+
+/**
+ * Sends the payment received SMS once, when a paid order is saved as placed.
+ */
+function _kwtsms_commerce_payment_sms(OrderInterface $order): void {
+  try {
+    /** @var \Drupal\kwtsms_commerce\EventSubscriber\OrderEventSubscriber $subscriber */
+    $subscriber = \Drupal::service('kwtsms_commerce.order_event_subscriber');
+    // The order is claimed even while the setting is off, so switching it on
+    // later does not send for old payments.
+    if ($subscriber->isPaymentSmsDue($order)
+      && \Drupal::keyValue('kwtsms_commerce.payment_sms')->setIfNotExists((string) $order->id(), TRUE)) {
+      $subscriber->sendPaymentSms($order);
+    }
+  }
+  catch (\Throwable $e) {
+    \Drupal::logger('kwtsms')->error('Order @id: payment SMS failed: @message', [
+      '@id' => $order->id(),
+      '@message' => $e->getMessage(),
+    ]);
+  }
+}

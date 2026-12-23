@@ -4,6 +4,12 @@ All notable changes to the kwtSMS module will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Payment received SMS to customer and admins, can be switched off.
+
+### Fixed
+- Bug fixes.
+
 ## [1.1.2] - 2026-12-20
 
 ### Fixed
