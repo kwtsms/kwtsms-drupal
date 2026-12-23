@@ -89,7 +89,8 @@ class TemplateRenderer {
       'clear' => TRUE,
     ];
 
-    $body = $this->token->replace($body, $data, $tokenOptions);
+    // Plain text: an SMS must not carry HTML entities.
+    $body = $this->token->replacePlain($body, $data, $tokenOptions);
 
     return $body;
   }
