@@ -4,6 +4,9 @@ All notable changes to the kwtSMS module will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- Arabic: test mode, Sender ID and queue use the same words as the kwtSMS account.
+
 ## [1.1.2] - 2026-12-20
 
 ### Fixed
