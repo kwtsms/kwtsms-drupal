@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\kwtsms\Service;
 
+use Drupal\Component\Render\MarkupInterface;
+use Drupal\Component\Render\PlainTextOutput;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
@@ -87,12 +89,33 @@ class TemplateRenderer {
     $tokenOptions = [
       'langcode' => $langcode,
       'clear' => TRUE,
+      'callback' => [self::class, 'cleanNames'],
     ];
 
     // Plain text: an SMS must not carry HTML entities.
     $body = $this->token->replacePlain($body, $data, $tokenOptions);
 
     return $body;
+  }
+
+  /**
+   * Makes customer typed names safe for an SMS: no links, one short line.
+   *
+   * Token service callback, runs after all modules filled the tokens.
+   *
+   * @param array $replacements
+   *   The replacement values, keyed by the full token.
+   */
+  public static function cleanNames(array &$replacements): void {
+    foreach ($replacements as $token => $value) {
+      if (!preg_match('/:address:|:(display-name|account-name|name)\]$/', $token) || str_starts_with($token, '[site:')) {
+        continue;
+      }
+      $name = $value instanceof MarkupInterface ? PlainTextOutput::renderFromHtml($value) : (string) $value;
+      // Without dots, slashes and colons a web address is plain words.
+      $name = preg_replace('~[<>/\\\\:.\x{3002}\x{FF0E}\x{FF61}\p{C}\s]+~u', ' ', $name) ?? '';
+      $replacements[$token] = trim(mb_substr(trim($name), 0, 30));
+    }
   }
 
   /**

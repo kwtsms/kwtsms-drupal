@@ -8,6 +8,7 @@ use Drupal\commerce_order\Entity\OrderInterface;
 use Drupal\commerce_order\Event\OrderEvent;
 use Drupal\commerce_order\Event\OrderEvents;
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\kwtsms\Service\KwtsmsGateway;
 use Drupal\kwtsms\Service\SmsLogger;
@@ -33,6 +34,8 @@ class OrderEventSubscriber implements EventSubscriberInterface {
    *   The config factory service.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager service.
+   * @param \Drupal\Core\Database\Connection $database
+   *   The database connection.
    */
   public function __construct(
     protected KwtsmsGateway $gateway,
@@ -40,6 +43,7 @@ class OrderEventSubscriber implements EventSubscriberInterface {
     protected SmsLogger $logger,
     protected ConfigFactoryInterface $configFactory,
     protected EntityTypeManagerInterface $entityTypeManager,
+    protected Connection $database,
   ) {}
 
   /**
@@ -197,7 +201,7 @@ class OrderEventSubscriber implements EventSubscriberInterface {
         ]);
         return;
       }
-      $this->gateway->send($recipients, $message, $eventType);
+      $this->sendAfterCommit($order, $recipients, $message, $eventType);
     }
     catch (\Throwable $e) {
       $this->logger->error('Order @id: SMS @template failed: @message', [
@@ -206,6 +210,48 @@ class OrderEventSubscriber implements EventSubscriberInterface {
         '@message' => $e->getMessage(),
       ]);
     }
+  }
+
+  /**
+   * Sends once the running save is committed, or at once outside a save.
+   *
+   * A slow gateway does not hold the order's database locks, and a save that
+   * is rolled back sends nothing.
+   *
+   * @param \Drupal\commerce_order\Entity\OrderInterface $order
+   *   The order.
+   * @param array|string $recipients
+   *   The phone numbers.
+   * @param string $message
+   *   The rendered message.
+   * @param string $eventType
+   *   The event type stored in the SMS log.
+   * @param array $options
+   *   Options for the gateway.
+   */
+  private function sendAfterCommit(OrderInterface $order, array|string $recipients, string $message, string $eventType, array $options = []): void {
+    $id = $order->id();
+    $send = function (bool $committed = TRUE) use ($id, $recipients, $message, $eventType, $options): void {
+      if (!$committed) {
+        return;
+      }
+      try {
+        $this->gateway->send($recipients, $message, $eventType, $options);
+      }
+      catch (\Throwable $e) {
+        $this->logger->error('Order @id: SMS @event failed: @message', [
+          '@id' => $id,
+          '@event' => $eventType,
+          '@message' => $e->getMessage(),
+        ]);
+      }
+    };
+
+    if ($this->database->inTransaction()) {
+      $this->database->transactionManager()->addPostTransactionCallback($send);
+      return;
+    }
+    $send();
   }
 
   /**
@@ -249,7 +295,8 @@ class OrderEventSubscriber implements EventSubscriberInterface {
 
       if ($message !== NULL && $message !== '') {
         $eventType = 'shipping_' . $transition->getId();
-        $this->gateway->send(
+        $this->sendAfterCommit(
+          $order,
           [$phone],
           $message,
           $eventType,

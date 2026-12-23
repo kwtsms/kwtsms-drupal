@@ -8,6 +8,8 @@ All notable changes to the kwtSMS module will be documented in this file.
 - Payment received SMS to customer and admins, can be switched off.
 
 ### Fixed
+- Order SMS are sent after the order is saved, so a slow connection does not hold the order.
+- Customer names in an SMS are cut to 30 characters and cannot carry a link.
 - No order status SMS for a cart or draft that was never placed.
 - Order texts now show the order number, total and customer name, so an SMS can be longer.
 - Bug fixes.
