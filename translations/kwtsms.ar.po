@@ -65,7 +65,7 @@ msgid "Enable SMS sending"
 msgstr "تفعيل إرسال الرسائل"
 
 msgid "Test mode (test=1, no delivery)"
-msgstr "وضع الاختبار (لا يتم التسليم)"
+msgstr "الإرسال التجريبي (لا يتم التسليم)"
 
 msgid "Phone Number"
 msgstr "رقم الهاتف"
@@ -327,7 +327,7 @@ msgid "credits"
 msgstr "ائتمان"
 
 msgid "Test Mode"
-msgstr "وضع الاختبار"
+msgstr "الإرسال التجريبي"
 
 msgid "On"
 msgstr "مفعل"
