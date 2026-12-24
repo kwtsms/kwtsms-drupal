@@ -2,6 +2,11 @@
 
 All notable changes to the kwtSMS module will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- The checkout waits at most 5 seconds for kwtSMS when the service does not answer.
+
 ## [1.2.1] - 2026-12-27
 
 ### Upgrade
