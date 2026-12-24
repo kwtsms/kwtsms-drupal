@@ -1,6 +1,6 @@
 # FILE:      .github/workflows/drupal-install.yml
 # AUTHOR:    M Alhassoun
-# WHAT:      Creates a fresh Drupal 10 (PHP 8.3) and Drupal 11 (PHP 8.4) site on SQLite, requires this module through
+# WHAT:      Creates a fresh Drupal 10 (PHP 8.3), Drupal 11 (PHP 8.4) and Drupal 12 (PHP 8.5) site on SQLite, requires this module through
 #            composer as a site would, enables it with drush and checks its tables; on Drupal 11, logs in and sends
 #            one SMS with sendTestSms() (always test=1) to the test number (queued, never delivered).
 # WHY:       1.1.0's first test SMS failed with ERR002 on a new install; this job runs that path before a release.
@@ -12,6 +12,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      live:
+        description: Send the one test=1 SMS
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -31,6 +36,11 @@ jobs:
           - drupal: "^11"
             php: "8.4"
             live: true
+          # No drush release installs next to Drupal 12 (Symfony 8) yet: core's installer and a small script instead.
+          - drupal: "^12"
+            php: "8.5"
+            live: false
+            nodrush: true
     steps:
       # Module in its own folder: a path repository pointing at the workspace root would symlink the site into itself.
       - uses: actions/checkout@v7
@@ -43,7 +53,19 @@ jobs:
           extensions: gd, pdo_sqlite, sqlite3, mbstring, xml, curl, zip
           tools: composer:v2
 
+      - name: Create the site and enable the module without drush
+        if: matrix.nodrush
+        run: |
+          composer create-project --no-interaction --no-progress "drupal/recommended-project:${{ matrix.drupal }}" site
+          cd site
+          composer config repositories.kwtsms path "$GITHUB_WORKSPACE/module"
+          composer require --no-interaction --no-progress "drupal/kwtsms:*@dev"
+          cd web
+          php core/scripts/drupal install minimal --no-interaction > /dev/null
+          php "$GITHUB_WORKSPACE/module/.github/ci/enable-without-drush.php"
+
       - name: Create the Drupal site
+        if: ${{ !matrix.nodrush }}
         run: |
           composer create-project --no-interaction --no-progress "drupal/recommended-project:${{ matrix.drupal }}" site
           cd site
@@ -55,6 +77,7 @@ jobs:
           vendor/bin/drush status --field=drupal-version
 
       - name: Enable the module
+        if: ${{ !matrix.nodrush }}
         working-directory: site
         run: |
           vendor/bin/drush en kwtsms -y
@@ -64,7 +87,7 @@ jobs:
           [ "$(grep -c . tables.txt)" -eq 3 ]
 
       - name: One live send through the module (test=1)
-        if: matrix.live
+        if: matrix.live && (github.event_name != 'workflow_dispatch' || inputs.live)
         working-directory: site
         env:
           KWTSMS_USERNAME: ${{ secrets.KWTSMS_USERNAME }}

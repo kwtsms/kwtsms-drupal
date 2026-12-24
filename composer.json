@@ -9,7 +9,7 @@
     "source": "https://git.drupalcode.org/project/kwtsms"
   },
   "require": {
-    "drupal/core": "^10.3 || ^11"
+    "drupal/core": "^10.3 || ^11 || ^12"
   },
   "suggest": {
     "drupal/commerce": "Enable kwtsms_commerce submodule for order SMS notifications",
