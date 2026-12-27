@@ -77,6 +77,9 @@ kwtsms.settings:
     commerce_low_stock_threshold:
       type: integer
       label: 'Low stock threshold'
+    commerce_order_paid_enabled:
+      type: boolean
+      label: 'Enable payment received SMS'
     commerce_shipping_enabled:
       type: boolean
       label: 'Enable shipping status SMS'

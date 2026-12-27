@@ -86,6 +86,7 @@ kwtsms.otp_login:
   requirements:
     _user_is_logged_in: 'FALSE'
     _permission: 'use kwtsms otp'
+    _kwtsms_otp_mode: 'TRUE'
 
 kwtsms.otp_verify:
   path: '/user/login/otp/verify'

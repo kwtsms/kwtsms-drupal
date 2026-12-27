@@ -14,6 +14,9 @@
 
 declare(strict_types=1);
 
+use Drupal\commerce_order\Entity\OrderInterface;
+use Drupal\Core\Render\BubbleableMetadata;
+
 /**
  * Implements hook_cron().
  */
@@ -22,4 +25,85 @@ function kwtsms_commerce_cron(): void {
   $cronSubscriber = \Drupal::service('kwtsms_commerce.cron_subscriber');
   $cronSubscriber->checkLowStock();
   $cronSubscriber->checkAbandonedCarts();
+}
+
+/**
+ * Implements hook_tokens().
+ *
+ * Fills the order tokens used by the SMS templates. The Token module only
+ * knows the field machine names (order_number), so these came out empty.
+ */
+function kwtsms_commerce_tokens(string $type, array $tokens, array $data, array $options, BubbleableMetadata $bubbleable_metadata): array {
+  $order = $data['commerce_order'] ?? NULL;
+  if ($type !== 'commerce_order' || !$order instanceof OrderInterface) {
+    return [];
+  }
+
+  $replacements = [];
+  foreach ($tokens as $name => $original) {
+    switch ($name) {
+      case 'order-number':
+        $replacements[$original] = (string) $order->getOrderNumber();
+        break;
+
+      case 'total-price:formatted':
+        $total = $order->getTotalPrice();
+        if ($total !== NULL) {
+          $replacements[$original] = \Drupal::service('commerce_price.currency_formatter')
+            ->format($total->getNumber(), $total->getCurrencyCode());
+        }
+        break;
+
+      case 'billing-profile:entity:address:given_name':
+        $profile = $order->getBillingProfile();
+        if ($profile !== NULL && $profile->hasField('address') && !$profile->get('address')->isEmpty()) {
+          $replacements[$original] = (string) $profile->get('address')->first()->getGivenName();
+        }
+        break;
+    }
+  }
+  return $replacements;
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_insert() for commerce_order.
+ */
+function kwtsms_commerce_commerce_order_insert(OrderInterface $order): void {
+  _kwtsms_commerce_payment_sms($order);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_update() for commerce_order.
+ */
+function kwtsms_commerce_commerce_order_update(OrderInterface $order): void {
+  _kwtsms_commerce_payment_sms($order);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_delete() for commerce_order.
+ */
+function kwtsms_commerce_commerce_order_delete(OrderInterface $order): void {
+  \Drupal::keyValue('kwtsms_commerce.payment_sms')->delete((string) $order->id());
+}
+
+/**
+ * Sends the payment received SMS once, when a paid order is saved as placed.
+ */
+function _kwtsms_commerce_payment_sms(OrderInterface $order): void {
+  try {
+    /** @var \Drupal\kwtsms_commerce\EventSubscriber\OrderEventSubscriber $subscriber */
+    $subscriber = \Drupal::service('kwtsms_commerce.order_event_subscriber');
+    // The order is claimed even while the setting is off, so switching it on
+    // later does not send for old payments.
+    if ($subscriber->isPaymentSmsDue($order)
+      && \Drupal::keyValue('kwtsms_commerce.payment_sms')->setIfNotExists((string) $order->id(), TRUE)) {
+      $subscriber->sendPaymentSms($order);
+    }
+  }
+  catch (\Throwable $e) {
+    \Drupal::logger('kwtsms')->error('Order @id: payment SMS failed: @message', [
+      '@id' => $order->id(),
+      '@message' => $e->getMessage(),
+    ]);
+  }
 }

@@ -11,6 +11,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\TempStore\PrivateTempStoreFactory;
 use Drupal\Core\Url;
 use Drupal\kwtsms\Authentication\OtpAuthProvider;
+use Drupal\kwtsms\Authentication\TwoFactorManager;
 use Drupal\kwtsms\Service\KwtsmsGateway;
 use Drupal\kwtsms\Service\PhoneNormalizer;
 use Drupal\kwtsms\Service\SmsLogger;
@@ -46,6 +47,8 @@ class PasswordResetSmsForm extends FormBase {
    *   The kwtSMS SMS logger service.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager service.
+   * @param \Drupal\kwtsms\Authentication\TwoFactorManager $twoFactorManager
+   *   The two-factor manager service.
    */
   public function __construct(
     private readonly OtpAuthProvider $otpProvider,
@@ -56,6 +59,7 @@ class PasswordResetSmsForm extends FormBase {
     private readonly EventDispatcherInterface $eventDispatcher,
     private readonly SmsLogger $smsLogger,
     private readonly EntityTypeManagerInterface $entityTypeManager,
+    private readonly TwoFactorManager $twoFactorManager,
   ) {}
 
   /**
@@ -71,6 +75,7 @@ class PasswordResetSmsForm extends FormBase {
       $container->get('event_dispatcher'),
       $container->get('kwtsms.logger'),
       $container->get('entity_type.manager'),
+      $container->get('kwtsms.two_factor_manager'),
     );
   }
 
@@ -127,14 +132,19 @@ class PasswordResetSmsForm extends FormBase {
     $request = $this->getRequest();
     $ip      = (string) ($request->getClientIp() ?? '');
 
-    $rateLimit = $this->otpProvider->checkRateLimit($phone, $ip);
+    $rateLimit = $this->otpProvider->checkRateLimit($phone, 'password_reset', $ip);
     if (!$rateLimit['allowed']) {
       $form_state->setErrorByName('phone', $this->t('@reason', ['@reason' => $rateLimit['reason']]));
       return;
     }
 
-    if ($this->otpProvider->checkLockout($phone)) {
+    if ($this->otpProvider->checkLockout($phone, 'password_reset')) {
       $form_state->setErrorByName('phone', $this->t('This phone number is temporarily locked. Please try again later.'));
+      return;
+    }
+
+    if ($this->otpProvider->checkResendCooldown($phone, 'password_reset')) {
+      $form_state->setErrorByName('phone', $this->t('A code was recently sent. Please wait before requesting another.'));
       return;
     }
 
@@ -155,9 +165,9 @@ class PasswordResetSmsForm extends FormBase {
     $event = new OtpRequestEvent($phone, 'password_reset', $this->getRequest()->getClientIp() ?? '');
     $this->eventDispatcher->dispatch($event, OtpRequestEvent::EVENT_NAME);
     if ($event->isBlocked()) {
-      // Silently log, don't reveal to user (anti-enumeration).
       $this->smsLogger->info('OTP request blocked: @reason', ['@reason' => $event->getBlockReason()]);
-      // Still show the same neutral message.
+      $this->messenger()->addError($this->t('The code could not be sent. Please try again later.'));
+      return;
     }
 
     // Look up the user without revealing whether an account exists.
@@ -168,7 +178,9 @@ class PasswordResetSmsForm extends FormBase {
       /** @var \Drupal\user\UserInterface|null $user */
       $user = $this->entityTypeManager->getStorage('user')->load($uid);
 
-      if ($user !== NULL) {
+      // With two-factor login the phone is the second step, it cannot also
+      // replace the password. These users reset by email.
+      if ($user !== NULL && $user->isActive() && !$this->twoFactorManager->shouldRequire2fa($user)) {
         $message = $this->templateRenderer->render(
           'password_reset',
           ['user' => $user],
@@ -188,9 +200,8 @@ class PasswordResetSmsForm extends FormBase {
     }
 
     // Store data for the verify step.
-    $store = $this->tempStoreFactory->get('kwtsms');
-    $store->set('reset_phone', $phone);
-    $store->set('reset_uid', $uid);
+    $store = $this->tempStoreFactory->get('kwtsms_otp');
+    $store->set('otp_phone', $phone);
     $store->set('otp_purpose', 'password_reset');
 
     // Anti-enumeration: same message regardless of whether an account exists.

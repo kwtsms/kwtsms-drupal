@@ -80,7 +80,7 @@ class OtpVerifyForm extends FormBase {
     $form['actions']['resend'] = [
       '#type'  => 'link',
       '#title' => $this->t('Resend code'),
-      '#url'   => Url::fromRoute('kwtsms.otp_login'),
+      '#url'   => Url::fromRoute($this->startRoute()),
     ];
 
     return $form;
@@ -95,12 +95,13 @@ class OtpVerifyForm extends FormBase {
 
     if ($phone === '') {
       $this->messenger()->addError($this->t('Session expired. Please start over.'));
-      $form_state->setRedirectUrl(Url::fromRoute('kwtsms.otp_login'));
+      $form_state->setRedirectUrl(Url::fromRoute('user.login'));
       return;
     }
 
-    $code   = trim((string) $form_state->getValue('code'));
-    $result = $this->otpProvider->verifyOtp($phone, $code, 'login');
+    $purpose = $store->get('otp_purpose') === 'password_reset' ? 'password_reset' : 'login';
+    $code    = trim((string) $form_state->getValue('code'));
+    $result  = $this->otpProvider->verifyOtp($phone, $code, $purpose);
 
     if (!$result['valid']) {
       $this->messenger()->addError($this->t('Invalid or expired code.'));
@@ -114,27 +115,6 @@ class OtpVerifyForm extends FormBase {
       return;
     }
 
-    // Check the purpose stored by the initiating form.
-    $purpose = $store->get('otp_purpose') ?? 'login';
-    if ($purpose === 'password_reset') {
-      $resetUid = $store->get('reset_uid');
-      $store->delete('otp_purpose');
-      $store->delete('reset_uid');
-      $store->delete('otp_phone');
-      if ($resetUid) {
-        $user = $this->entityTypeManager->getStorage('user')->load($resetUid);
-        if ($user) {
-          // Generate one-time login link and redirect.
-          $url = user_pass_reset_url($user);
-          $form_state->setRedirectUrl(Url::fromUri($url));
-          return;
-        }
-      }
-      $this->messenger()->addError($this->t('Password reset failed. Please try again.'));
-      $form_state->setRedirect('user.pass');
-      return;
-    }
-
     /** @var \Drupal\user\UserInterface|null $user */
     $user = $this->entityTypeManager->getStorage('user')->load($uid);
 
@@ -145,10 +125,25 @@ class OtpVerifyForm extends FormBase {
 
     // Clear the stored phone from the session.
     $store->delete('otp_phone');
+    $store->delete('otp_purpose');
+
+    if ($purpose === 'password_reset') {
+      // The one-time login link opens the form for a new password.
+      $form_state->setRedirectUrl(Url::fromUri(user_pass_reset_url($user)));
+      return;
+    }
 
     user_login_finalize($user);
 
     $form_state->setRedirectUrl(Url::fromRoute('<front>'));
+  }
+
+  /**
+   * Returns the route of the form that sent the code.
+   */
+  private function startRoute(): string {
+    $purpose = $this->tempStoreFactory->get('kwtsms_otp')->get('otp_purpose');
+    return $purpose === 'password_reset' ? 'kwtsms.password_reset_sms' : 'kwtsms.otp_login';
   }
 
 }

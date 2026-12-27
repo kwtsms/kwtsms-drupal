@@ -7,3 +7,7 @@ default_body_en: 'Your order #[commerce_order:order-number] shipping status: [kw
 default_body_ar: 'طلبك #[commerce_order:order-number] حالة الشحن: [kwtsms:shipping-status]. تتبع التسليم على [site:name].'
 recipient_type: customer
 system: true
+dependencies:
+  enforced:
+    module:
+      - kwtsms_commerce

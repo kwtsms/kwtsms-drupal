@@ -7,13 +7,11 @@ namespace Drupal\kwtsms\Form;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\TempStore\PrivateTempStoreFactory;
 use Drupal\Core\Url;
 use Drupal\kwtsms\Authentication\OtpAuthProvider;
-use Drupal\kwtsms\Service\KwtsmsGateway;
-use Drupal\kwtsms\Service\PhoneNormalizer;
-use Drupal\kwtsms\Service\TemplateRenderer;
+use Drupal\kwtsms\Authentication\TwoFactorManager;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
  * Verify step of the two-factor authentication flow.
@@ -29,23 +27,14 @@ class TwoFactorVerifyForm extends FormBase {
    *
    * @param \Drupal\kwtsms\Authentication\OtpAuthProvider $otpProvider
    *   The OTP auth provider service.
-   * @param \Drupal\Core\TempStore\PrivateTempStoreFactory $tempStoreFactory
-   *   The private tempstore factory.
-   * @param \Drupal\kwtsms\Service\KwtsmsGateway $gateway
-   *   The kwtSMS gateway service.
-   * @param \Drupal\kwtsms\Service\TemplateRenderer $templateRenderer
-   *   The template renderer service.
-   * @param \Drupal\kwtsms\Service\PhoneNormalizer $phoneNormalizer
-   *   The phone normalizer service.
+   * @param \Drupal\kwtsms\Authentication\TwoFactorManager $twoFactorManager
+   *   The two-factor manager service.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager.
    */
   public function __construct(
     private readonly OtpAuthProvider $otpProvider,
-    private readonly PrivateTempStoreFactory $tempStoreFactory,
-    private readonly KwtsmsGateway $gateway,
-    private readonly TemplateRenderer $templateRenderer,
-    private readonly PhoneNormalizer $phoneNormalizer,
+    private readonly TwoFactorManager $twoFactorManager,
     private readonly EntityTypeManagerInterface $entityTypeManager,
   ) {}
 
@@ -55,10 +44,7 @@ class TwoFactorVerifyForm extends FormBase {
   public static function create(ContainerInterface $container): static {
     return new static(
       $container->get('kwtsms.otp_provider'),
-      $container->get('tempstore.private'),
-      $container->get('kwtsms.gateway'),
-      $container->get('kwtsms.template_renderer'),
-      $container->get('kwtsms.phone_normalizer'),
+      $container->get('kwtsms.two_factor_manager'),
       $container->get('entity_type.manager'),
     );
   }
@@ -73,13 +59,9 @@ class TwoFactorVerifyForm extends FormBase {
   /**
    * {@inheritdoc}
    */
-  public function buildForm(array $form, FormStateInterface $form_state): array {
-    $store = $this->tempStoreFactory->get('kwtsms');
-    $uid   = $store->get('2fa_uid');
-
-    if ($uid === NULL) {
-      $form_state->setRedirectUrl(Url::fromRoute('user.login'));
-      return $form;
+  public function buildForm(array $form, FormStateInterface $form_state): array|RedirectResponse {
+    if ($this->twoFactorManager->getPendingUid($this->getRequest()) === NULL) {
+      return $this->redirect('user.login');
     }
 
     $form['code'] = [
@@ -108,51 +90,27 @@ class TwoFactorVerifyForm extends FormBase {
    * {@inheritdoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
-    $store = $this->tempStoreFactory->get('kwtsms');
-    $uid   = (int) ($store->get('2fa_uid') ?? 0);
+    $uid = $this->twoFactorManager->getPendingUid($this->getRequest());
 
-    if ($uid <= 0) {
+    if ($uid === NULL) {
       $this->messenger()->addError($this->t('Session expired. Please log in again.'));
       $form_state->setRedirectUrl(Url::fromRoute('user.login'));
       return;
     }
 
     /** @var \Drupal\user\UserInterface|null $user */
-    $user = $this->entityTypeManager->getStorage('user')->load($uid);
+    $user  = $this->entityTypeManager->getStorage('user')->load($uid);
+    $phone = $user && $user->isActive() ? $this->twoFactorManager->getPhone($user) : '';
+    $code  = trim((string) $form_state->getValue('code'));
 
-    if ($user === NULL || $user->isBlocked()) {
-      $this->messenger()->addError($this->t('Invalid or expired code.'));
-      $store->delete('2fa_uid');
-      $form_state->setRedirectUrl(Url::fromRoute('user.login'));
-      return;
-    }
-
-    $phone = '';
-    if ($user->hasField('field_phone')) {
-      $phone = (string) ($user->get('field_phone')->value ?? '');
-      if ($phone !== '') {
-        $phone = $this->phoneNormalizer->normalize($phone);
-      }
-    }
-
-    if ($phone === '') {
+    $result = $phone === '' ? ['valid' => FALSE] : $this->otpProvider->verifyOtp($phone, $code, 'two_factor');
+    // Two accounts can share a number: the code must belong to this account.
+    if (!$result['valid'] || $result['uid'] !== $uid) {
       $this->messenger()->addError($this->t('Invalid or expired code.'));
       return;
     }
 
-    $code   = trim((string) $form_state->getValue('code'));
-    $result = $this->otpProvider->verifyOtp($phone, $code, 'two_factor');
-
-    if (!$result['valid']) {
-      $this->messenger()->addError($this->t('Invalid or expired code.'));
-      return;
-    }
-
-    $store->delete('2fa_uid');
-
-    user_login_finalize($user);
-
-    $form_state->setRedirectUrl(Url::fromRoute('<front>'));
+    $form_state->setRedirectUrl($this->twoFactorManager->complete($this->getRequest()));
   }
 
 }

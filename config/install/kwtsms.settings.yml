@@ -21,6 +21,7 @@ commerce_order_completed: true
 commerce_order_canceled: false
 commerce_low_stock_enabled: false
 commerce_low_stock_threshold: 5
+commerce_order_paid_enabled: true
 commerce_shipping_enabled: false
 commerce_abandoned_cart_enabled: false
 commerce_abandoned_cart_hours: 24

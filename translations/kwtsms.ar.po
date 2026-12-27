@@ -65,7 +65,7 @@ msgid "Enable SMS sending"
 msgstr "تفعيل إرسال الرسائل"
 
 msgid "Test mode (test=1, no delivery)"
-msgstr "وضع الاختبار (لا يتم التسليم)"
+msgstr "الإرسال التجريبي (لا يتم التسليم)"
 
 msgid "Phone Number"
 msgstr "رقم الهاتف"
@@ -327,7 +327,7 @@ msgid "credits"
 msgstr "ائتمان"
 
 msgid "Test Mode"
-msgstr "وضع الاختبار"
+msgstr "الإرسال التجريبي"
 
 msgid "On"
 msgstr "مفعل"
@@ -589,6 +589,48 @@ msgstr "طلب ملغى"
 msgid "Send an SMS when an order is canceled."
 msgstr "إرسال رسالة SMS عند إلغاء الطلب."
 
+msgid "Payment received"
+msgstr "استلام الدفع"
+
+msgid "Send an SMS to the customer and the admin phones when an order is paid."
+msgstr "إرسال رسالة SMS إلى العميل وأرقام هاتف المشرفين عند دفع الطلب."
+
+msgid "Shipping status updates"
+msgstr "تحديثات حالة الشحن"
+
+msgid "Send an SMS to the customer when a shipment is shipped or canceled (requires Commerce Shipping)."
+msgstr "إرسال رسالة SMS إلى العميل عند شحن الشحنة أو إلغائها (يتطلب Commerce Shipping)."
+
+msgid "Low Stock Alerts"
+msgstr "تنبيهات انخفاض المخزون"
+
+msgid "Enable low stock alerts"
+msgstr "تفعيل تنبيهات انخفاض المخزون"
+
+msgid "Send an SMS to admin phones when a product variation stock falls at or below the threshold (requires field_stock on variations, checked via cron)."
+msgstr "إرسال رسالة SMS إلى أرقام هاتف المشرفين عندما يصل مخزون أحد أنواع المنتج إلى حد التنبيه أو أقل (يتطلب الحقل field_stock في أنواع المنتج، ويتم الفحص عبر cron)."
+
+msgid "Low stock threshold"
+msgstr "حد المخزون المنخفض"
+
+msgid "Send an alert when stock is at or below this quantity."
+msgstr "إرسال تنبيه عندما يصل المخزون إلى هذه الكمية أو أقل."
+
+msgid "Abandoned Cart Reminders"
+msgstr "رسائل التذكير بالسلة المتروكة"
+
+msgid "Enable abandoned cart reminders"
+msgstr "تفعيل رسائل التذكير بالسلة المتروكة"
+
+msgid "Send an SMS reminder to customers who have items in their cart but have not completed checkout (checked via cron)."
+msgstr "إرسال رسالة SMS للتذكير إلى العملاء الذين لديهم منتجات في السلة ولم يكملوا الشراء (يتم الفحص عبر cron)."
+
+msgid "Hours until cart is considered abandoned"
+msgstr "عدد الساعات قبل اعتبار السلة متروكة"
+
+msgid "Send a reminder after this many hours of inactivity."
+msgstr "إرسال تذكير بعد هذا العدد من ساعات عدم النشاط."
+
 msgid "Future Integrations"
 msgstr "تكاملات مستقبلية"
 
@@ -692,3 +734,40 @@ msgstr "يوفر kwtSMS تكاملا مع بوابة SMS عبر kwtsms.com. قم
 # SMS Template entity
 msgid "SMS Template"
 msgstr "قالب الرسائل"
+
+# Log retention
+msgid "Log retention (days)"
+msgstr "مدة حفظ السجلات (بالأيام)"
+
+msgid "Automatically delete SMS logs older than this many days. Set to 0 to keep forever."
+msgstr "تحذف سجلات الرسائل الأقدم من هذه المدة تلقائيا. اكتب 0 لحفظها دائما."
+
+msgid "Password reset failed. Please try again."
+msgstr "تعذرت إعادة تعيين كلمة المرور. حاول مرة أخرى."
+
+msgid "The Order placed, Order completed and Order canceled SMS settings now take effect. Check them on the kwtSMS Integrations tab."
+msgstr "إعدادات رسائل تأكيد الطلب واكتماله وإلغائه أصبحت فعالة الآن. راجعها في تبويب التكاملات."
+
+msgid "Configure your sender ID in the main kwtSMS Gateway tab."
+msgstr "اختر اسم المرسل من تبويب البوابة في إعدادات kwtSMS."
+
+msgid "Your account has no valid phone number for the code. Contact the site administrator."
+msgstr "لا يوجد في حسابك رقم هاتف صالح لإرسال الرمز. تواصل مع مدير الموقع."
+
+msgid "A code was recently sent. Enter that code, or wait before you log in again for a new one."
+msgstr "تم إرسال رمز قبل قليل. أدخل ذلك الرمز، أو انتظر ثم سجل الدخول مجددا لطلب رمز جديد."
+
+msgid "Too many codes requested. Please try again later."
+msgstr "عدد طلبات الرمز كبير. حاول مرة أخرى لاحقا."
+
+msgid "The code could not be sent. Please try again later."
+msgstr "تعذر إرسال الرمز. حاول مرة أخرى لاحقا."
+
+msgid "With 2FA, users in the roles below need a phone number in their account (field_phone). Without one they cannot log in."
+msgstr "مع المصادقة الثنائية (2FA)، يحتاج مستخدمو الأدوار أدناه إلى رقم هاتف في حساباتهم (field_phone). بدونه لا يمكنهم تسجيل الدخول."
+
+msgid "Users who log in with 2FA always reset by email."
+msgstr "من يسجل الدخول بالمصادقة الثنائية (2FA) يعيد تعيين كلمة المرور بالبريد الإلكتروني فقط."
+
+msgid "Not set"
+msgstr "غير محدد"

@@ -7,3 +7,7 @@ default_body_en: 'Hi [commerce_order:billing-profile:entity:address:given_name],
 default_body_ar: 'مرحبا [commerce_order:billing-profile:entity:address:given_name]، طلبك #[commerce_order:order-number] بمبلغ [commerce_order:total-price:formatted] تم تأكيده.'
 recipient_type: customer
 system: true
+dependencies:
+  enforced:
+    module:
+      - kwtsms_commerce
