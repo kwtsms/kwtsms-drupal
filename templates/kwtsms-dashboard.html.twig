@@ -6,6 +6,7 @@
  * Available variables:
  *   - enabled:   Boolean. Whether the module is enabled.
  *   - connected: Boolean. Whether the gateway is connected.
+ *   - login_notice: Render array. Notice when kwtSMS refused the login.
  *   - username:  String. The kwtSMS API username.
  *   - balance:   Number (may have decimals). Cached SMS credit balance.
  *   - sender_id: String. The configured sender ID.
@@ -15,6 +16,8 @@
  */
 #}
 <div class="kwtsms-dashboard">
+
+  {{ login_notice }}
 
   {# Status cards row #}
   <div class="kwtsms-dashboard-cards">
@@ -30,7 +33,9 @@
 
     <div class="kwtsms-card">
       <div class="kwtsms-card-label">{{ 'Gateway'|t }}</div>
-      {% if connected %}
+      {% if login_notice %}
+        <div class="kwtsms-card-value kwtsms-status-off">{{ 'Login refused'|t }}</div>
+      {% elseif connected %}
         <div class="kwtsms-card-value kwtsms-status-on">{{ 'Connected'|t }}</div>
         {% if username %}
           <div class="kwtsms-card-sub">{{ username }}</div>

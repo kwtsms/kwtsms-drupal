@@ -69,12 +69,15 @@ class DashboardController extends ControllerBase {
       '#theme'    => 'kwtsms_dashboard',
       '#enabled'  => $enabled,
       '#connected' => $connected,
+      '#login_notice' => $this->gateway->loginNotice(),
       '#username' => $username,
       '#balance'  => $balance,
       '#sender_id' => $senderId,
       '#test_mode' => $testMode,
       '#stats'    => $stats,
       '#sync_url' => $syncUrl,
+      // Live values: balance, login state and counts.
+      '#cache' => ['max-age' => 0],
       '#attached' => [
         'library'       => ['kwtsms/dashboard'],
         'drupalSettings' => [

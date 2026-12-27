@@ -7,6 +7,7 @@ namespace Drupal\kwtsms\Service;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\State\StateInterface;
+use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Component\Datetime\TimeInterface;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
@@ -21,6 +22,8 @@ use Psr\Log\LoggerInterface;
  * All API communication uses POST with Content-Type: application/json.
  */
 class KwtsmsGateway {
+
+  use StringTranslationTrait;
 
   /**
    * Base URL for all kwtSMS API endpoints.
@@ -50,6 +53,11 @@ class KwtsmsGateway {
    * @var string
    */
   private const UNKNOWN_OUTCOME_MSG = 'No usable answer from kwtSMS (network or decode error). The message may have been accepted. Check the Sending Queue in your kwtSMS account before you send it again.';
+
+  /**
+   * State key: kwtSMS refused the saved API username or API password.
+   */
+  private const LOGIN_REFUSED = 'kwtsms.login_refused';
 
   /**
    * User-Agent sent to the kwtSMS API, built on first use.
@@ -378,6 +386,7 @@ class KwtsmsGateway {
       ->save();
     $this->state->set('kwtsms.api_password', $password);
     $this->state->set('kwtsms.gateway_connected', TRUE);
+    $this->state->delete(self::LOGIN_REFUSED);
 
     // Cache balance.
     if ($balance !== NULL) {
@@ -433,6 +442,7 @@ class KwtsmsGateway {
 
     $this->state->delete('kwtsms.api_password');
     $this->state->set('kwtsms.gateway_connected', FALSE);
+    $this->state->delete(self::LOGIN_REFUSED);
 
     $this->database->truncate('kwtsms_cache')->execute();
 
@@ -447,6 +457,63 @@ class KwtsmsGateway {
    */
   public function isConnected(): bool {
     return (bool) $this->state->get('kwtsms.gateway_connected', FALSE);
+  }
+
+  /**
+   * Whether kwtSMS refused the saved login at its last answer.
+   *
+   * @return bool
+   *   TRUE when connected and the last answer was a wrong login.
+   */
+  public function isLoginRefused(): bool {
+    return $this->isConnected() && (bool) $this->state->get(self::LOGIN_REFUSED, FALSE);
+  }
+
+  /**
+   * Builds the notice for a refused login.
+   *
+   * @return array
+   *   A render array, empty when kwtSMS accepts the saved login.
+   */
+  public function loginNotice(): array {
+    if (!$this->isLoginRefused()) {
+      return [];
+    }
+    return [
+      '#theme' => 'status_messages',
+      '#message_list' => [
+        // phpcs:ignore Drupal.Files.LineLength.TooLong
+        'error' => [$this->t('kwtSMS refused the saved API username or API password. No SMS is sent. Click Logout on the Gateway page, then log in again.')],
+      ],
+      '#status_headings' => ['error' => $this->t('Error message')],
+      '#weight' => -100,
+    ];
+  }
+
+  /**
+   * Remembers whether kwtSMS accepts the saved login.
+   *
+   * @param array $payload
+   *   The request payload, with the login that was used.
+   * @param array $data
+   *   The decoded API answer.
+   */
+  private function noteLogin(array $payload, array $data): void {
+    // A login form attempt with another login says nothing about the saved one.
+    $saved = $this->getCredentials();
+    if (($payload['username'] ?? '') !== $saved['username'] || ($payload['password'] ?? '') !== $saved['password']) {
+      return;
+    }
+
+    $noted = (bool) $this->state->get(self::LOGIN_REFUSED, FALSE);
+    if (($data['code'] ?? '') === 'ERR003') {
+      if (!$noted) {
+        $this->state->set(self::LOGIN_REFUSED, TRUE);
+      }
+    }
+    elseif ($noted && ($data['result'] ?? '') === 'OK') {
+      $this->state->delete(self::LOGIN_REFUSED);
+    }
   }
 
   /**
@@ -475,6 +542,13 @@ class KwtsmsGateway {
       if ($balance !== NULL) {
         $this->setCachedValue('balance', $balance);
       }
+    }
+    else {
+      // Keep the last balance and sync time; the next calls would fail too.
+      $this->logger->error('kwtSMS: sync failed. @code', [
+        '@code' => $balanceResponse['code'] ?? 'No usable answer.',
+      ]);
+      return ['success' => FALSE, 'balance' => NULL];
     }
 
     $senderResponse = $this->apiCall('senderid/', $credentials);
@@ -869,6 +943,7 @@ class KwtsmsGateway {
         return NULL;
       }
 
+      $this->noteLogin($payload, $data);
       return $data;
     }
     catch (GuzzleException $e) {

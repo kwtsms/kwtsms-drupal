@@ -488,8 +488,8 @@ msgstr "الاسم الآلي"
 msgid "Message body (English)"
 msgstr "نص الرسالة (بالإنجليزية)"
 
-msgid "Standard SMS: up to 160 characters (1 page). Unicode SMS (Arabic/emoji): up to 70 characters (1 page)."
-msgstr "SMS عادي: حتى 160 حرفا (صفحة واحدة). SMS Unicode (عربي/رموز): حتى 70 حرفا (صفحة واحدة)."
+msgid "Standard SMS: up to 160 characters (1 SMS part). Unicode SMS (Arabic/emoji): up to 70 characters (1 SMS part)."
+msgstr "SMS عادي: حتى 160 حرفا (جزء رسالة واحد). SMS Unicode (عربي/رموز): حتى 70 حرفا (جزء رسالة واحد)."
 
 msgid "Available tokens: [site:name], [user:display-name], [user:mail], [kwtsms:otp-code], [kwtsms:sender-id], [kwtsms:balance]"
 msgstr "الرموز المتاحة: [site:name]، [user:display-name]، [user:mail]، [kwtsms:otp-code]، [kwtsms:sender-id]، [kwtsms:balance]"
@@ -771,3 +771,9 @@ msgstr "من يسجل الدخول بالمصادقة الثنائية (2FA) ي�
 
 msgid "Not set"
 msgstr "غير محدد"
+
+msgid "kwtSMS refused the saved API username or API password. No SMS is sent. Click Logout on the Gateway page, then log in again."
+msgstr "رفضت kwtSMS اسم المستخدم أو كلمة السر لبوابة الإرسال. لا تُرسل أي رسالة. اضغط \"تسجيل الخروج\" في صفحة البوابة، ثم سجّل الدخول مرة أخرى."
+
+msgid "Login refused"
+msgstr "رُفض تسجيل الدخول"

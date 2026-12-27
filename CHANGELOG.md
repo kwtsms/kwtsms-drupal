@@ -6,6 +6,8 @@ All notable changes to the kwtSMS module will be documented in this file.
 
 ### Changed
 - The checkout waits at most 5 seconds for kwtSMS when the service does not answer.
+- A notice shows on the dashboard and the Gateway page when kwtSMS refuses the saved API username or API password.
+- Bug fixes.
 
 ## [1.2.1] - 2026-12-27
 

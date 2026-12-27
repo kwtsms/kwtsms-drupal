@@ -163,7 +163,7 @@ class TemplateForm extends FormBase {
       '#default_value' => $template !== NULL ? $template->getBodyEn() : '',
       '#rows'          => 5,
       // phpcs:ignore Drupal.Files.LineLength.TooLong
-      '#description' => $this->t('Standard SMS: up to 160 characters (1 page). Unicode SMS (Arabic/emoji): up to 70 characters (1 page).') . ' ' . $tokenHelp,
+      '#description' => $this->t('Standard SMS: up to 160 characters (1 SMS part). Unicode SMS (Arabic/emoji): up to 70 characters (1 SMS part).') . ' ' . $tokenHelp,
       '#required'      => TRUE,
     ];
 
