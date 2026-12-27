@@ -172,7 +172,11 @@ class PasswordResetSmsForm extends FormBase {
 
     // Look up the user without revealing whether an account exists.
     $uid  = $this->otpProvider->findUserByPhone($phone);
-    $code = $this->otpProvider->generateOtp($phone, 'password_reset', $uid ?? 0);
+    $code = $this->otpProvider->requestOtp($phone, 'password_reset', $uid ?? 0, $this->getRequest()->getClientIp() ?? '');
+    if ($code === NULL) {
+      $this->messenger()->addError($this->t('A code was recently sent. Please wait before requesting another.'));
+      return;
+    }
 
     if ($uid !== NULL) {
       /** @var \Drupal\user\UserInterface|null $user */

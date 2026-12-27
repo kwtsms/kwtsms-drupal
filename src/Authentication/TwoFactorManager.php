@@ -176,7 +176,11 @@ class TwoFactorManager {
     }
 
     $uid = (int) $user->id();
-    $code = $this->otpProvider->generateOtp($phone, 'two_factor', $uid);
+    $code = $this->otpProvider->requestOtp($phone, 'two_factor', $uid, $ip);
+    if ($code === NULL) {
+      $this->messenger->addWarning($this->t('A code was recently sent. Enter that code, or wait before you log in again for a new one.'));
+      return;
+    }
     $message = $this->templateRenderer->render('otp_login', ['user' => $user], ['[kwtsms:otp-code]' => $code]);
     $result = $message ? $this->gateway->send([$phone], $message, '2fa', ['template_id' => 'otp_login', 'uid' => $uid]) : [];
     if (empty($result['success'])) {

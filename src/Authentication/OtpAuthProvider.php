@@ -7,6 +7,7 @@ namespace Drupal\kwtsms\Authentication;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\kwtsms\Service\KwtsmsGateway;
 use Drupal\kwtsms\Service\PhoneNormalizer;
 use Drupal\kwtsms\Service\SmsLogger;
@@ -45,6 +46,8 @@ class OtpAuthProvider {
    *   The request stack.
    * @param \Drupal\Component\Datetime\TimeInterface $time
    *   The time service.
+   * @param \Drupal\Core\Lock\LockBackendInterface $lock
+   *   The lock service.
    */
   public function __construct(
     private readonly Connection $database,
@@ -55,7 +58,58 @@ class OtpAuthProvider {
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly RequestStack $requestStack,
     private readonly TimeInterface $time,
+    private readonly LockBackendInterface $lock,
   ) {}
+
+  /**
+   * Checks the limits again and generates an OTP, one request at a time.
+   *
+   * The limits count the codes in the database. Without the locks, parallel
+   * requests all count before the first one is saved and each sends an SMS.
+   *
+   * @param string $phone
+   *   Normalized phone number.
+   * @param string $purpose
+   *   OTP purpose (e.g. 'login', 'password_reset').
+   * @param int $uid
+   *   User ID to associate with the OTP (0 for anonymous).
+   * @param string $ip
+   *   The requester's IP address.
+   *
+   * @return string|null
+   *   The plain 6-digit code, or NULL when a limit is reached.
+   */
+  public function requestOtp(string $phone, string $purpose, int $uid, string $ip): ?string {
+    // One address can ask for many numbers, so its limit needs its own lock.
+    // Always in this order: two requests never wait for each other.
+    $locks = array_filter([
+      $ip === '' ? '' : 'kwtsms_otp_ip:' . $ip,
+      'kwtsms_otp:' . $purpose . ':' . $phone,
+    ]);
+    $held = [];
+    try {
+      foreach ($locks as $name) {
+        if (!$this->lock->acquire($name)) {
+          $this->lock->wait($name, 5);
+          if (!$this->lock->acquire($name)) {
+            return NULL;
+          }
+        }
+        $held[] = $name;
+      }
+      if ($this->checkLockout($phone, $purpose)
+        || $this->checkResendCooldown($phone, $purpose)
+        || !$this->checkRateLimit($phone, $purpose, $ip)['allowed']) {
+        return NULL;
+      }
+      return $this->generateOtp($phone, $purpose, $uid);
+    }
+    finally {
+      foreach (array_reverse($held) as $name) {
+        $this->lock->release($name);
+      }
+    }
+  }
 
   /**
    * Generates a new OTP for the given phone and purpose.
@@ -308,6 +362,12 @@ class OtpAuthProvider {
    */
   public function findUserByPhone(string $phone): ?int {
     $storage = $this->entityTypeManager->getStorage('user');
+
+    // The site adds this field itself. A query on a missing field stops the page.
+    if (!$storage->create()->hasField('field_phone')) {
+      $this->smsLogger->error('User accounts have no field_phone field, so no code is sent.', []);
+      return NULL;
+    }
 
     $ids = $storage->getQuery()
       ->accessCheck(FALSE)
