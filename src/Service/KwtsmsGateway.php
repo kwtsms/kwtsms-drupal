@@ -7,6 +7,7 @@ namespace Drupal\kwtsms\Service;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\State\StateInterface;
+use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Component\Datetime\TimeInterface;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
@@ -21,6 +22,8 @@ use Psr\Log\LoggerInterface;
  * All API communication uses POST with Content-Type: application/json.
  */
 class KwtsmsGateway {
+
+  use StringTranslationTrait;
 
   /**
    * Base URL for all kwtSMS API endpoints.
@@ -52,12 +55,47 @@ class KwtsmsGateway {
   private const UNKNOWN_OUTCOME_MSG = 'No usable answer from kwtSMS (network or decode error). The message may have been accepted. Check the Sending Queue in your kwtSMS account before you send it again.';
 
   /**
+   * State key: kwtSMS refused the saved API username or API password.
+   */
+  private const LOGIN_REFUSED = 'kwtsms.login_refused';
+
+  /**
    * User-Agent sent to the kwtSMS API, built on first use.
    *
    * Lets kwtSMS count accounts per integration (name and version only, no
    * personal data).
    */
   private ?string $userAgent = NULL;
+
+  /**
+   * Time limit in seconds for one call.
+   */
+  private const TIMEOUT = 30;
+
+  /**
+   * Time limit in seconds for one call while a shopper waits for the page.
+   */
+  private const SHOPPER_TIMEOUT = 5;
+
+  /**
+   * After a call without an answer, the next shopper call waits this long.
+   */
+  private const SILENT_SECONDS = 60;
+
+  /**
+   * Order and sign-up messages. Login codes keep the normal limit.
+   */
+  private const SHOPPER_EVENTS = '/^(order_|shipping_|user_register$|admin_new_user$)/';
+
+  /**
+   * Whether the running send() holds a page a shopper waits for.
+   */
+  private bool $shopperWaits = FALSE;
+
+  /**
+   * Time of the last call without an answer, 0 after an answer.
+   */
+  private int $silentSince = 0;
 
   /**
    * Constructs a KwtsmsGateway instance.
@@ -128,6 +166,31 @@ class KwtsmsGateway {
     string $eventType = 'manual',
     array $options = [],
   ): array {
+    $this->shopperWaits = (bool) preg_match(self::SHOPPER_EVENTS, $eventType);
+    try {
+      return $this->sendNow($recipients, $message, $eventType, $options);
+    }
+    finally {
+      $this->shopperWaits = FALSE;
+    }
+  }
+
+  /**
+   * Does the work of send().
+   *
+   * @param array|string $recipients
+   *   The phone numbers.
+   * @param string $message
+   *   The message text.
+   * @param string $eventType
+   *   The event type stored in the SMS log.
+   * @param array $options
+   *   Options, see send().
+   *
+   * @return array
+   *   The result, see send().
+   */
+  private function sendNow(array|string $recipients, string $message, string $eventType, array $options): array {
     $config = $this->configFactory->get('kwtsms.settings');
 
     // Step 1: global enabled guard.
@@ -323,6 +386,7 @@ class KwtsmsGateway {
       ->save();
     $this->state->set('kwtsms.api_password', $password);
     $this->state->set('kwtsms.gateway_connected', TRUE);
+    $this->state->delete(self::LOGIN_REFUSED);
 
     // Cache balance.
     if ($balance !== NULL) {
@@ -378,6 +442,7 @@ class KwtsmsGateway {
 
     $this->state->delete('kwtsms.api_password');
     $this->state->set('kwtsms.gateway_connected', FALSE);
+    $this->state->delete(self::LOGIN_REFUSED);
 
     $this->database->truncate('kwtsms_cache')->execute();
 
@@ -392,6 +457,63 @@ class KwtsmsGateway {
    */
   public function isConnected(): bool {
     return (bool) $this->state->get('kwtsms.gateway_connected', FALSE);
+  }
+
+  /**
+   * Whether kwtSMS refused the saved login at its last answer.
+   *
+   * @return bool
+   *   TRUE when connected and the last answer was a wrong login.
+   */
+  public function isLoginRefused(): bool {
+    return $this->isConnected() && (bool) $this->state->get(self::LOGIN_REFUSED, FALSE);
+  }
+
+  /**
+   * Builds the notice for a refused login.
+   *
+   * @return array
+   *   A render array, empty when kwtSMS accepts the saved login.
+   */
+  public function loginNotice(): array {
+    if (!$this->isLoginRefused()) {
+      return [];
+    }
+    return [
+      '#theme' => 'status_messages',
+      '#message_list' => [
+        // phpcs:ignore Drupal.Files.LineLength.TooLong
+        'error' => [$this->t('kwtSMS refused the saved API username or API password. No SMS is sent. Click Logout on the Gateway page, then log in again.')],
+      ],
+      '#status_headings' => ['error' => $this->t('Error message')],
+      '#weight' => -100,
+    ];
+  }
+
+  /**
+   * Remembers whether kwtSMS accepts the saved login.
+   *
+   * @param array $payload
+   *   The request payload, with the login that was used.
+   * @param array $data
+   *   The decoded API answer.
+   */
+  private function noteLogin(array $payload, array $data): void {
+    // A login form attempt with another login says nothing about the saved one.
+    $saved = $this->getCredentials();
+    if (($payload['username'] ?? '') !== $saved['username'] || ($payload['password'] ?? '') !== $saved['password']) {
+      return;
+    }
+
+    $noted = (bool) $this->state->get(self::LOGIN_REFUSED, FALSE);
+    if (($data['code'] ?? '') === 'ERR003') {
+      if (!$noted) {
+        $this->state->set(self::LOGIN_REFUSED, TRUE);
+      }
+    }
+    elseif ($noted && ($data['result'] ?? '') === 'OK') {
+      $this->state->delete(self::LOGIN_REFUSED);
+    }
   }
 
   /**
@@ -420,6 +542,13 @@ class KwtsmsGateway {
       if ($balance !== NULL) {
         $this->setCachedValue('balance', $balance);
       }
+    }
+    else {
+      // Keep the last balance and sync time; the next calls would fail too.
+      $this->logger->error('kwtSMS: sync failed. @code', [
+        '@code' => $balanceResponse['code'] ?? 'No usable answer.',
+      ]);
+      return ['success' => FALSE, 'balance' => NULL];
     }
 
     $senderResponse = $this->apiCall('senderid/', $credentials);
@@ -768,7 +897,7 @@ class KwtsmsGateway {
   /**
    * Sends a raw HTTP POST request to a kwtSMS API endpoint.
    *
-   * Uses Guzzle with a 30-second timeout and always sends Content-Type and
+   * Uses Guzzle with a time limit and always sends Content-Type and
    * Accept headers set to application/json.
    *
    * @param string $endpoint
@@ -792,7 +921,7 @@ class KwtsmsGateway {
           'User-Agent'   => $this->getUserAgent(),
         ],
         'json'    => $payload,
-        'timeout' => 30,
+        'timeout' => $this->shopperWaits ? self::SHOPPER_TIMEOUT : self::TIMEOUT,
         // kwtSMS answers errors with HTTP 400/403 and a
         // JSON body (code, description). Without this Guzzle threw on 4xx and
         // the admin saw only "API request failed".
@@ -800,6 +929,8 @@ class KwtsmsGateway {
         // A followed redirect would post the login and message elsewhere.
         'allow_redirects' => FALSE,
       ]);
+
+      $this->silentSince = 0;
 
       $body = (string) $response->getBody();
       $data = json_decode($body, TRUE);
@@ -812,9 +943,11 @@ class KwtsmsGateway {
         return NULL;
       }
 
+      $this->noteLogin($payload, $data);
       return $data;
     }
     catch (GuzzleException $e) {
+      $this->silentSince = $this->time->getCurrentTime();
       $this->logger->error(
         'kwtSMS: HTTP error calling @endpoint: @msg',
         ['@endpoint' => $endpoint, '@msg' => $e->getMessage()],
@@ -844,6 +977,14 @@ class KwtsmsGateway {
     string $senderId,
     bool $testMode,
   ): ?array {
+    if ($this->shopperWaits && $this->time->getCurrentTime() - $this->silentSince < self::SILENT_SECONDS) {
+      return [
+        'result' => 'ERROR',
+        'code' => 'NOT_TRIED',
+        'description' => 'Not sent: kwtSMS did not answer the call before.',
+      ];
+    }
+
     $credentials = $this->getCredentials();
 
     $payload = [

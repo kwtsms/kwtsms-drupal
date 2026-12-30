@@ -47,6 +47,7 @@ services:
       - '@entity_type.manager'
       - '@request_stack'
       - '@datetime.time'
+      - '@lock'
 
   kwtsms.two_factor_manager:
     class: Drupal\kwtsms\Authentication\TwoFactorManager

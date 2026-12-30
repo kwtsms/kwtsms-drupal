@@ -102,6 +102,7 @@ function kwtsms_theme(): array {
       'variables' => [
         'enabled'   => FALSE,
         'connected' => FALSE,
+        'login_notice' => [],
         'username'  => '',
         'balance'   => 0,
         'sender_id' => '',

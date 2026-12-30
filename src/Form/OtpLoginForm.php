@@ -156,7 +156,11 @@ class OtpLoginForm extends FormBase {
 
     // Look up user, but never reveal whether one was found (anti-enumeration).
     $uid  = $this->otpProvider->findUserByPhone($phone);
-    $code = $this->otpProvider->generateOtp($phone, 'login', $uid ?? 0);
+    $code = $this->otpProvider->requestOtp($phone, 'login', $uid ?? 0, $this->getRequest()->getClientIp() ?? '');
+    if ($code === NULL) {
+      $this->messenger()->addError($this->t('A code was recently sent. Please wait before requesting another.'));
+      return;
+    }
 
     if ($uid !== NULL) {
       // Only send SMS when a matching account exists.

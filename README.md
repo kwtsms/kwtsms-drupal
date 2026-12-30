@@ -6,7 +6,7 @@
 # kwtSMS for Drupal
 
 [![License: GPL v2+](https://img.shields.io/badge/License-GPL%20v2%2B-blue.svg)](https://www.gnu.org/licenses/gpl-2.0)
-[![Drupal 10.3+](https://img.shields.io/badge/Drupal-10.3%2B%20%7C%2011-0678be.svg)](https://www.drupal.org/project/kwtsms)
+[![Drupal 10.3+](https://img.shields.io/badge/Drupal-10.3%2B%20%7C%2011%20%7C%2012-0678be.svg)](https://www.drupal.org/project/kwtsms)
 [![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777BB4.svg)](https://www.php.net)
 [![kwtSMS](https://img.shields.io/badge/Gateway-kwtSMS.com-FFA200.svg)](https://www.kwtsms.com)
 
@@ -57,7 +57,7 @@ free API testing and credits that do not expire.
 
 ## Requirements
 
-- Drupal 10.3 or 11
+- Drupal 10.3, 11 or 12 (the Commerce and SMS Framework parts: 10.3 or 11)
 - PHP 8.2+
 - A kwtSMS account (free test account, no papers; sign up from a connection in Kuwait): https://www.kwtsms.com/cportal/signup/?utm_source=drupal&utm_medium=readme&utm_campaign=integrations
 

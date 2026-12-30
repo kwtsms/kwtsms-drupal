@@ -54,6 +54,8 @@ class GatewayForm extends FormBase {
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $connected = $this->gateway->isConnected();
 
+    $form['login_notice'] = $this->gateway->loginNotice();
+
     // Credentials fieldset.
     $form['credentials'] = [
       '#type'  => 'fieldset',

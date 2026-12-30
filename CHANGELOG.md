@@ -2,6 +2,20 @@
 
 All notable changes to the kwtSMS module will be documented in this file.
 
+## [Unreleased]
+
+## [1.3.0] - 2026-12-30
+
+### Added
+- Drupal 12 support. The Commerce and SMS Framework parts need Drupal 10.3 or 11.
+
+### Changed
+- The checkout waits at most 5 seconds for kwtSMS when the service does not answer.
+- A notice shows on the dashboard and the Gateway page when kwtSMS refuses the saved API username or API password.
+
+### Fixed
+- Bug fixes.
+
 ## [1.2.1] - 2026-12-27
 
 ### Upgrade

@@ -391,5 +391,6 @@ function kwtsms_uninstall(): void {
   \Drupal::state()->deleteMultiple([
     'kwtsms.api_password',
     'kwtsms.gateway_connected',
+    'kwtsms.login_refused',
   ]);
 }
